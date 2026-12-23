@@ -61,9 +61,7 @@
   });
   $("f").addEventListener("submit", function (e) { e.preventDefault(); });
   $("wyczysc").addEventListener("click", function () { dom = {}; POLA.forEach(function (k) { $("p-" + k).value = k === "gmina" ? "miasto" : ""; }); zapisz(); $("zap").textContent = "Wyczyszczone."; });
-  var duze = false; try { duze = localStorage.getItem("awaria_duze") === "1"; } catch (e) {}
-  function litery() { document.documentElement.classList.toggle("duze", duze); $("litery").setAttribute("aria-pressed", duze); }
-  $("litery").addEventListener("click", function () { duze = !duze; try { localStorage.setItem("awaria_duze", duze ? "1" : "0"); } catch (e) {} litery(); });
-  litery(); pokaz();
+  try { localStorage.removeItem("awaria_duze"); } catch (e) {}
+  pokaz();
   if ("serviceWorker" in navigator && /(^localhost|radomskolastminute\.pl)$/.test(location.hostname)) navigator.serviceWorker.register("sw.js").catch(function () {});
 })();
