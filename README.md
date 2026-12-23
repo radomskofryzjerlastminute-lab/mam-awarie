@@ -6,3 +6,4 @@ Numery gmin (`GMINY` w dane.js), 23.12.2026: Kamieńsk, Gidle, Gomunice, Kobiele
 Zabezpieczenia: `turnstile` w config.js, sekret w Supabase (Authentication → Attack Protection), limit 3 kont na godzinę z telefonu.
 Powiadomienia administratora: `powiadomienia.sql` + funkcja Supabase `powiadom` (kod w powiadom.ts, Verify JWT wyłączone). Klucze są tylko w bazie. Włącza się je w panelu, osobno na każdym urządzeniu.
 Usuwanie fachowca przez administratora: `usuwanie.sql` (funkcja admin_usun).
+Nowe hasło od administratora i zgłaszanie numeru: `zmiany-2.sql`.

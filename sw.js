@@ -1,5 +1,5 @@
 /* Działa bez internetu. Przy każdej zmianie plików podnieś numer. */
-const V = "awaria-v11", P = ["./", "index.html", "style.css", "dane.js", "config.js", "konta.js", "app.js", "manifest.webmanifest", "ikona-192.png", "kawa-qr.png", "minutek.webp", "minutek-stoi.webp", "font-poppins-latin-500.woff2", "font-poppins-latin-700.woff2", "font-poppins-latin-ext-500.woff2", "font-poppins-latin-ext-700.woff2"];
+const V = "awaria-v12", P = ["./", "index.html", "style.css", "dane.js", "config.js", "konta.js", "app.js", "manifest.webmanifest", "ikona-192.png", "kawa-qr.png", "minutek.webp", "minutek-stoi.webp", "font-poppins-latin-500.woff2", "font-poppins-latin-700.woff2", "font-poppins-latin-ext-500.woff2", "font-poppins-latin-ext-700.woff2"];
 self.addEventListener("install", e => e.waitUntil(caches.open(V).then(c => c.addAll(P.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith("awaria-") && x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", e => {
@@ -14,5 +14,5 @@ self.addEventListener("fetch", e => {
 });
 
 /* powiadomienie dla administratora: bez danych fachowca */
-self.addEventListener("push", e => e.waitUntil(self.registration.showNotification("Mam awarię!", { body: "Sprawdź panel: czy czeka nowy fachowiec?", icon: "ikona-192.png", badge: "ikona-192.png", tag: "nowy-wpis", renotify: true })));
+self.addEventListener("push", e => e.waitUntil(self.registration.showNotification("Mam awarię!", { body: "Sprawdź panel: nowy fachowiec albo zgłoszenie.", icon: "ikona-192.png", badge: "ikona-192.png", tag: "nowy-wpis", renotify: true })));
 self.addEventListener("notificationclick", e => { e.notification.close(); e.waitUntil(self.clients.matchAll({ type: "window" }).then(l => l[0] ? l[0].navigate("./#konto").then(c => c && c.focus()) : self.clients.openWindow("./#konto"))); });

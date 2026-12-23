@@ -17,7 +17,7 @@
     wyjdz: async function () { P.u = null; }, kto: async function () { return P.u; }, moj: async function () { return P.w[P.u] || null; }, admin: async function () { return false; },
     zapisz: async function (d) { var s = P.w[P.u]; P.w[P.u] = Object.assign({ id: P.u, aktywny: s ? s.aktywny : true, zmieniono: Date.now(), status: "czeka" }, d); },
     aktywny: async function (v) { P.w[P.u].aktywny = v; }, usun: async function () { delete P.w[P.u]; delete P.k[P.u]; P.u = null; },
-    alista: async function () { return Object.values(P.w); }, astatus: async function (x, s) { P.w[x.id].status = s; }, ausun: async function (x) { delete P.w[x.id]; }, haslo: async function (h) { P.k[P.u] = h; }
+    alista: async function () { return Object.values(P.w); }, astatus: async function (x, s) { P.w[x.id].status = s; }, ausun: async function (x) { delete P.w[x.id]; }, ahaslo: async function (x) { return { login: x.id, haslo: "proba23456" }; }, zglos: async function (t) { Object.values(P.w).forEach(function (x) { if (x.telefon === t) x.zgloszono = 1; }); }, asprawdzone: async function (x) { P.w[x.id].zgloszono = null; }, haslo: async function (h) { P.k[P.u] = h; }
   };
   /* ---- Supabase ---- */
   var sb, WID = null;
@@ -47,23 +47,48 @@
     moj: async function () { return ((await baza.r("moj_wpis")) || [])[0] || null; }, admin: function () { return baza.r("jestem_adminem"); },
     zapisz: function (d) { return baza.r("zapisz_wpis", { p_nazwa: d.nazwa, p_telefon: d.telefon, p_branze: d.branze, p_zasieg: d.zasieg, p_godziny: d.godziny, p_opis: d.opis, p_noc: d.noc, p_zgoda: true }); },
     aktywny: function (v) { return baza.r("ustaw_aktywny", { p: v }); }, usun: async function () { await baza.r("usun_konto"); await sb.auth.signOut({ scope: "local" }); },
-    alista: function () { return baza.r("admin_lista"); }, astatus: function (x, s) { return baza.r("admin_status", { p_id: x.id, p_status: s, p_zmieniono: x.zmieniono }); }, ausun: function (x) { return baza.r("admin_usun", { p_id: x.id }); },
+    alista: function () { return baza.r("admin_lista"); }, astatus: function (x, s) { return baza.r("admin_status", { p_id: x.id, p_status: s, p_zmieniono: x.zmieniono }); }, ausun: function (x) { return baza.r("admin_usun", { p_id: x.id }); }, ahaslo: function (x) { return baza.r("admin_haslo", { p_id: x.id }); }, zglos: function (t) { return baza.r("zglos_numer", { p_telefon: t }); }, asprawdzone: function (x) { return baza.r("admin_sprawdzone", { p_id: x.id }); },
     haslo: async function (h) { var r = await sb.auth.updateUser({ password: h }); if (r.error) throw r.error; }
   };
   var Z = PROBA ? proba : baza;
 
   /* ---- lista ---- */
+  /* czy według podanych godzin teraz odbiera; w święta tylko ci, którzy pracują też w święta */
+  function swieto(d) {
+    var r = d.getFullYear(), k = (d.getMonth() + 1) + "-" + d.getDate(); if (["1-1", "1-6", "5-1", "5-3", "8-15", "11-1", "11-11", "12-24", "12-25", "12-26"].indexOf(k) >= 0) return true;
+    var a = r % 19, b = r / 100 | 0, c = r % 100, h = (19 * a + b - (b >> 2) - ((b - ((b + 8) / 25 | 0) + 1) / 3 | 0) + 15) % 30, l = (32 + 2 * (b % 4) + 2 * (c >> 2) - h - c % 4) % 7, m = (a + 11 * h + 22 * l) / 451 | 0, n = h + l - 7 * m + 114, w = new Date(r, (n / 31 | 0) - 1, n % 31 + 1);
+    return [0, 1, 60].some(function (x) { return new Date(r, w.getMonth(), w.getDate() + x).toDateString() === d.toDateString(); });
+  }
+  function odbiera(x, d) {
+    if (x.godziny === DOBA) return true; var w = czytajGodziny(x.godziny, 1); if (!w) return null;
+    var min = function (t) { var p = t.split(":"); return p[0] * 60 + +p[1]; }, t = d.getHours() * 60 + d.getMinutes(), n = (d.getDay() + 6) % 7, a = min(w.od), b = min(w.d), wcz = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1), wolno = function (q) { return x.noc || !swieto(q); };
+    return a < b ? !!w.dni[n] && t >= a && t < b && wolno(d) : (!!w.dni[n] && t >= a && wolno(d)) || (!!w.dni[(n + 6) % 7] && t < b && wolno(wcz));
+  }
+  function poKolei(l) { var d = new Date(), o = function (x) { return odbiera(x, d) ? 0 : x.noc ? 1 : 2; }; return l.slice().sort(function (a, b) { return o(a) - o(b); }); }
+  function kartaM(x) { /* dla mieszkańców */
+    var o = odbiera(x, new Date()); return '<div class="kf">' + (o === null ? "" : '<p class="' + (o ? "teraz" : "c") + '">' + (o ? "Teraz odbiera" : "Teraz poza godzinami") + "</p>") + karta(x) + '<button class="link zgl" type="button" data-zgl="' + esc(x.telefon) + '">Zgłoś zły numer</button></div>';
+  }
+  document.addEventListener("click", async function (e) {
+    var b = e.target.closest && e.target.closest("[data-zgl]"); if (!b || b.disabled) return;
+    if (!b.dataset.pewne) { b.dataset.pewne = 1; b.textContent = "Numer nie działa albo to inna osoba? Dotknij jeszcze raz"; setTimeout(function () { if (!b.disabled) { delete b.dataset.pewne; b.textContent = "Zgłoś zły numer"; } }, 6000); return; }
+    b.disabled = true; try { await Z.zglos(b.dataset.zgl); b.textContent = "Dziękujemy. Sprawdzimy ten numer."; } catch (x) { b.disabled = false; b.textContent = "Nie udało się wysłać. Spróbuj ponownie."; }
+  });
   function karta(x) {
     return '<div class="tel"><a href="tel:' + esc(x.telefon) + '"><span><b>' + esc(x.nazwa) + "</b><small>" + x.branze.map(function (b) { return esc(B[b] || b); }).join(", ") + (x.zasieg ? " · " + esc(x.zasieg) : "") + "</small>" +
       (x.godziny ? "<small>" + esc(x.godziny) + "</small>" : "") + (x.noc && x.godziny !== DOBA ? '<small class="noc">Także w nocy i w święta</small>' : "") + (x.opis ? "<small>" + esc(x.opis) + "</small>" : "") + "</span><strong>" + esc(tel(x.telefon)) + "</strong></a></div>";
   }
+  var branza = "";
   function rysujListe() {
-    $("f-lista").innerHTML = lista.length ? lista.map(karta).join("") : '<div class="karta"><h3>Lista dopiero powstaje</h3><p>Fachowcy wpisują się sami, a my sprawdzamy każdy numer, zanim go pokażemy.</p></div>';
+    var sa = Object.keys(B).filter(function (b) { return lista.some(function (x) { return x.branze.indexOf(b) >= 0; }); }); if (sa.indexOf(branza) < 0) branza = "";
+    $("f-filtr").innerHTML = sa.length > 1 ? [""].concat(sa).map(function (b) { return '<button type="button" data-b="' + b + '" aria-pressed="' + (b === branza) + '">' + (b ? B[b] : "Wszyscy") + "</button>"; }).join("") : "";
+    $("f-lista").innerHTML = lista.length ? poKolei(lista.filter(function (x) { return !branza || x.branze.indexOf(branza) >= 0; })).map(kartaM).join("") : '<div class="karta"><h3>Lista dopiero powstaje</h3><p>Fachowcy wpisują się sami, a my sprawdzamy każdy numer, zanim go pokażemy.</p></div>';
   }
+  $("f-filtr").onclick = function (e) { var b = e.target.closest("[data-b]"); if (!b) return; branza = b.dataset.b; rysujListe(); $("f-filtr").querySelector('[aria-pressed="true"]').focus(); };
+  addEventListener("hashchange", function () { if (location.hash === "#fachowcy") rysujListe(); });
   window.FACHOWCY = function (k) { /* przy konkretnej awarii */
     var b = DO[k]; if (!b) return "";
     var l = lista.filter(function (x) { return x.branze.some(function (y) { return b.indexOf(y) >= 0; }); });
-    return l.length ? "<h3>Fachowcy z okolicy</h3>" + l.map(karta).join("") : '<div class="karta"><p>Znasz dobrego fachowca? <a href="#fachowcy"><b>Zaproś go do aplikacji</b></a>. Pomoże następnej osobie.</p></div>';
+    return l.length ? "<h3>Fachowcy z okolicy</h3>" + poKolei(l).map(kartaM).join("") : '<div class="karta"><p>Znasz dobrego fachowca? <a href="#fachowcy"><b>Zaproś go do aplikacji</b></a>. Pomoże następnej osobie.</p></div>';
   };
   async function odswiez() { try { lista = (await Z.lista()) || []; } catch (e) { lista = []; } rysujListe(); dispatchEvent(new Event("fachowcy")); }
 
@@ -85,7 +110,7 @@
     $("konto").innerHTML = '<a class="wroc" href="#fachowcy">‹ Fachowcy</a><h2>' + (nowe ? "Załóż konto fachowca" : "Zaloguj się") + "</h2>" + INFO + '<form id="k-f">' +
       pole("k-login", "Login", nowe ? "3–30 znaków: małe litery bez ogonków, cyfry, kropka, myślnik" : "", 'autocomplete="username" autocapitalize="none" spellcheck="false" required') + pole("k-haslo", "Hasło", nowe ? "Co najmniej 8 znaków" : "", 'type="password" required autocomplete="' + (nowe ? "new-password" : "current-password") + '"') +
       (nowe ? pole("k-haslo2", "Powtórz hasło", "", 'type="password" required autocomplete="new-password"') : "") + '<button class="btn">' + (nowe ? "Załóż konto" : "Zaloguj się") + '</button></form><p class="zap" id="k-info" role="status"></p><button class="link" id="k-zm" type="button">' + (nowe ? "Mam już konto. Zaloguj się" : "Nie mam konta. Załóż") + "</button>" +
-      '<p class="c">' + (nowe ? "Nie podajesz e-maila. Zapisz sobie login i hasło." : "Nie pamiętasz hasła? Napisz: " + esc(C.kontakt)) + "</p>";
+      '<p class="c">' + (nowe ? "Nie podajesz e-maila. Zapisz sobie login i hasło." : "Nie pamiętasz hasła? Napisz: " + esc(C.kontakt) + ". Zadzwonimy pod numer z Twojego wpisu.") + "</p>";
     $("k-zm").onclick = function () { wejscie(!nowe); };
     akcja($("k-f"), async function () {
       var l = $("k-login").value.trim().toLowerCase(), h = $("k-haslo").value;
@@ -100,11 +125,11 @@
     var g = [], i, j; for (i = 0; i < 7; i++) if (dni[i]) { j = i; while (j < 6 && dni[j + 1]) j++; g.push(j - i > 1 ? DNI[i] + "–" + DNI[j] : j > i ? DNI[i] + ", " + DNI[j] : DNI[i]); i = j; }
     return (dni.every(Boolean) ? "codziennie" : g.join(", ")) + " " + od + "–" + d;
   }
-  function czytajGodziny(t) {
-    var w = { doba: t === DOBA, dni: [1, 1, 1, 1, 1, 0, 0], od: "8:00", d: "18:00" }, m = /^(.*) (\d{1,2}:\d\d)–(\d{1,2}:\d\d)$/.exec(t || ""); if (!m) return w;
+  function czytajGodziny(t, scisle) { /* scisle: null, gdy tekst jest dowolny */
+    var w = { doba: t === DOBA, dni: [1, 1, 1, 1, 1, 0, 0], od: "8:00", d: "18:00" }, m = /^(.*) (\d{1,2}:\d\d)–(\d{1,2}:\d\d)$/.exec(t || ""); if (!m) return scisle ? null : w;
     var d = [0, 0, 0, 0, 0, 0, 0], ok = 1;
     if (m[1] === "codziennie") d = [1, 1, 1, 1, 1, 1, 1]; else m[1].split(", ").forEach(function (x) { var p = x.split("–").map(function (y) { return DNI.indexOf(y); }), a = p[0], b = p.length > 1 ? p[1] : a; if (a < 0 || b < a) ok = 0; else for (; a <= b; a++) d[a] = 1; });
-    return ok ? { doba: false, dni: d, od: m[2], d: m[3] } : w;
+    return ok ? { doba: false, dni: d, od: m[2], d: m[3] } : scisle ? null : w;
   }
   function poleGodzin(t) {
     var w = czytajGodziny(t), op = function (x, od) { var s = ""; for (var i = od ? 0 : 1; i < (od ? 48 : 49); i++) { var h = (i >> 1) + ":" + (i % 2 ? "30" : "00"); s += "<option" + (h === x ? " selected" : "") + ">" + h + "</option>"; } return s; };
@@ -142,7 +167,7 @@
       (PROBA && wpis.status === "czeka" ? '<button class="btn dr" id="k-pa" type="button">Podgląd: zobacz panel administratora</button>' : "") +
       '<details><summary>Zmień hasło</summary><form id="k-hf">' + pole("k-nowe", "Nowe hasło", "Co najmniej 8 znaków", 'type="password" autocomplete="new-password" required') + '<button class="btn dr">Zapisz hasło</button></form></details><details><summary>Usuń konto</summary><p>Wpis i konto znikną od razu. Tego nie można cofnąć.</p><button class="btn" id="k-us" type="button">Usuń na zawsze</button></details><button class="link" id="k-wy" type="button">Wyloguj</button>';
     [["k-tak", true], ["k-nie", false]].forEach(function (x) { akcja($(x[0]), async function () { if (wpis.aktywny === x[1]) return; await Z.aktywny(x[1]); await stan(); await odswiez(); konto(); $(x[0]).focus(); }); }); $("k-ed").onclick = formularz; if ($("k-pa")) $("k-pa").onclick = panel;
-    akcja($("k-hf"), async function () { if ($("k-nowe").value.length < 8) rzuc("Hasło musi mieć co najmniej 8 znaków."); await Z.haslo($("k-nowe").value); $("k-nowe").value = ""; blad("Hasło zmienione."); });
+    zmianaHasla();
     akcja($("k-us"), async function () { await Z.usun(); await stan(); await odswiez(); location.hash = "fachowcy"; }); akcja($("k-wy"), wyjdz);
   }
   /* ---- powiadomienia administratora ---- */
@@ -154,7 +179,7 @@
       e.innerHTML = "<h3>Powiadomienia</h3><p>" + (ios ? "Na iPhonie: dotknij Udostępnij, potem „Do ekranu początkowego”. Otwórz aplikację z nowej ikony i zaloguj się." : "Ta przeglądarka nie obsługuje powiadomień. Otwórz aplikację w Chrome.") + "</p>"; return;
     }
     var rej = await navigator.serviceWorker.ready, sub = await rej.pushManager.getSubscription(), jest = !!sub;
-    e.innerHTML = "<h3>Powiadomienia</h3><p>" + (jest ? "Włączone na tym urządzeniu. Damy znać o każdym nowym wpisie." : "Damy znać na tym urządzeniu, gdy wpisze się nowy fachowiec.") + '</p><button class="btn' + (jest ? " dr" : "") + '" id="k-dzb" type="button">' + (jest ? "Wyłącz powiadomienia" : "Włącz powiadomienia") + '</button><p class="zap" id="k-dzi" role="status"></p>';
+    e.innerHTML = "<h3>Powiadomienia</h3><p>" + (jest ? "Włączone na tym urządzeniu. Damy znać o nowym wpisie i o zgłoszeniu złego numeru." : "Damy znać na tym urządzeniu, gdy wpisze się nowy fachowiec albo ktoś zgłosi zły numer.") + '</p><button class="btn' + (jest ? " dr" : "") + '" id="k-dzb" type="button">' + (jest ? "Wyłącz powiadomienia" : "Włącz powiadomienia") + '</button><p class="zap" id="k-dzi" role="status"></p>';
     $("k-dzb").onclick = async function () {
       var b = this, info = function (t) { $("k-dzi").textContent = t; }; b.disabled = true;
       try {
@@ -168,16 +193,23 @@
       } catch (x) { b.disabled = false; info(x.message); }
     };
   }
+  function zmianaHasla() { akcja($("k-hf"), async function () { if ($("k-nowe").value.length < 8) rzuc("Hasło musi mieć co najmniej 8 znaków."); await Z.haslo($("k-nowe").value); $("k-nowe").value = ""; blad("Hasło zmienione."); }); }
   async function panel() {
     var l = []; try { l = (await Z.alista()) || []; } catch (e) {}
     $("konto").innerHTML = '<a class="wroc" href="#fachowcy">‹ Fachowcy</a><h2>Panel administratora</h2>' + INFO + "<p>Zadzwoń pod numer i sprawdź, czy to ta osoba. Dopiero potem zatwierdź.</p>" + '<p class="zap" id="k-info" role="status"></p>' +
-      (PROBA ? "" : '<div class="karta" id="k-dz"></div>') + (l.length ? l.map(function (x, i) { return '<div class="karta"><p><b>' + { czeka: "Czeka na sprawdzenie", ok: "Widoczny", odrzucony: "Odrzucony" }[x.status] + (x.aktywny === false ? " · Niedostępny" : "") + "</b></p>" + karta(x) + '<div class="dwa">' + (x.status !== "ok" ? '<button class="btn" data-i="' + i + '" data-s="ok" type="button">Zatwierdź</button>' : "") + (x.status !== "odrzucony" ? '<button class="btn dr" data-i="' + i + '" data-s="odrzucony" type="button">' + (x.status === "ok" ? "Ukryj" : "Odrzuć") + "</button>" : "") + '</div><button class="btn dr us0" data-u="' + i + '" type="button">Usuń fachowca</button></div>'; }).join("") : "<p>Brak zgłoszeń.</p>") +
-      (PROBA ? '<button class="link" id="k-wr" type="button">Wróć do konta fachowca</button>' : '<button class="link" id="k-wy" type="button">Wyloguj</button>');
+      (PROBA ? "" : '<div class="karta" id="k-dz"></div>') + (l.length ? l.map(function (x, i) { return '<div class="karta"><p><b>' + { czeka: "Czeka na sprawdzenie", ok: "Widoczny", odrzucony: "Odrzucony" }[x.status] + (x.aktywny === false ? " · Niedostępny" : "") + "</b></p>" + (x.zgloszono ? '<p class="pilne">Mieszkaniec zgłosił zły numer. Zadzwoń i sprawdź.</p><button class="btn dr" data-z="' + i + '" type="button">Numer jest dobry</button>' : "") + karta(x) + '<div class="dwa">' + (x.status !== "ok" ? '<button class="btn" data-i="' + i + '" data-s="ok" type="button">Zatwierdź</button>' : "") + (x.status !== "odrzucony" ? '<button class="btn dr" data-i="' + i + '" data-s="odrzucony" type="button">' + (x.status === "ok" ? "Ukryj" : "Odrzuć") + "</button>" : "") + '</div><button class="btn dr us0" data-u="' + i + '" type="button">Usuń fachowca</button><button class="link" data-h="' + i + '" type="button">Zapomniał hasła? Nadaj nowe</button><p class="haslo" id="h-' + i + '" role="status"></p></div>'; }).join("") : "<p>Brak zgłoszeń.</p>") +
+      (PROBA ? '<button class="link" id="k-wr" type="button">Wróć do konta fachowca</button>' : '<details><summary>Zmień moje hasło</summary><form id="k-hf">' + pole("k-nowe", "Nowe hasło", "Co najmniej 8 znaków", 'type="password" autocomplete="new-password" required') + '<button class="btn dr">Zapisz hasło</button></form></details><button class="link" id="k-wy" type="button">Wyloguj</button>');
     $("konto").querySelectorAll("[data-s]").forEach(function (b) { akcja(b, async function () { await Z.astatus(l[b.dataset.i], b.dataset.s); await odswiez(); await panel(); blad(b.dataset.s === "ok" ? "Zatwierdzone. Fachowiec jest już na liście." : "Zapisane."); }); });
     $("konto").querySelectorAll("[data-u]").forEach(function (b) { akcja(b, async function () {
       if (!b.dataset.pewne) { b.dataset.pewne = 1; b.className = "btn us"; b.textContent = "Na pewno? Dotknij jeszcze raz"; setTimeout(function () { delete b.dataset.pewne; b.className = "btn dr us0"; b.textContent = "Usuń fachowca"; }, 5000); return; }
       await Z.ausun(l[b.dataset.u]); await odswiez(); await panel(); blad("Usunięte. Tego fachowca nie ma już na liście.");
     }); });
+    $("konto").querySelectorAll("[data-z]").forEach(function (b) { akcja(b, async function () { await Z.asprawdzone(l[b.dataset.z]); await panel(); blad("Zgłoszenie zamknięte."); }); });
+    $("konto").querySelectorAll("[data-h]").forEach(function (b) { akcja(b, async function () {
+      if (!b.dataset.pewne) { b.dataset.pewne = 1; b.textContent = "Stare hasło przestanie działać. Dotknij jeszcze raz"; setTimeout(function () { delete b.dataset.pewne; b.textContent = "Zapomniał hasła? Nadaj nowe"; }, 6000); return; }
+      var i = b.dataset.h, r = await Z.ahaslo(l[i]); $("h-" + i).innerHTML = "Zadzwoń pod numer z wpisu i podaj:<br>login: <b>" + esc(r.login) + "</b><br>hasło: <b>" + esc(r.haslo) + "</b><br>Po zalogowaniu niech ustawi własne. Tego hasła nie zobaczysz drugi raz.";
+    }); });
+    zmianaHasla();
     dzwonek().catch(function () {});
     if ($("k-wr")) $("k-wr").onclick = async function () { await stan(); konto(); }; akcja($("k-wy"), wyjdz);
   }
