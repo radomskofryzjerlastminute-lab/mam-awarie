@@ -1,6 +1,6 @@
 "use strict";
 (function () {
-  var $ = function (i) { return document.getElementById(i); }, T = window.TEL, A = window.AWARIE, POLA = ["adres", "gmina", "woda", "gaz", "prad", "adm", "fach"];
+  var $ = function (i) { return document.getElementById(i); }, T = window.TEL, A = window.AWARIE, POLA = ["woda", "gaz", "prad", "adm", "fach"];
   var ILE = { woda: "Zawór wody", gaz: "Zawór gazu", prad: "Bezpieczniki" };
   var S = { /* rysunki */
     kropla: '<path d="M24 5c8 10 13 17 13 24a13 13 0 0 1-26 0C11 22 16 15 24 5z"/><path d="M18 30a6 6 0 0 0 6 6"/>',
@@ -27,11 +27,9 @@
   $("admin").innerHTML = window.ADMIN.map(function (x) { return tel(x); }).join("");
 
   function gmina() { return window.GMINY.filter(function (g) { return g.k === dom.gmina; })[0] || window.GMINY[0]; }
-  $("p-gmina").innerHTML = window.GMINY.map(function (g) { return '<option value="' + g.k + '">' + esc(g.n) + "</option>"; }).join("");
   $("gminy").innerHTML = window.GMINY.filter(function (g) { return g.l && g.l.length; }).map(function (g) { return "<details><summary>" + esc(g.n) + '</summary><div class="tel">' + g.l.map(function (x) { return tel(x); }).join("") + "</div></details>"; }).join("");
   function awaria(a) {
     var moje = [];
-    if (dom.adres && a.k !== "drzwi") moje.push("<p><b>Twój adres:</b> " + esc(dom.adres) + "</p>");
     a.dom.forEach(function (k) { if (dom[k]) moje.push("<p><b>" + ILE[k] + ":</b> " + esc(dom[k]) + "</p>"); });
     var gm = gmina(), wod = a.k === "woda" || a.k === "kanal";
     var t = (wod && gm.l ? gm.l : a.tel.map(function (k) { return T[k]; })).map(function (x, i) { return tel(x, i ? 0 : /^(gaz|czad|ogien)$/.test(a.k) ? 2 : x.t !== "112"); }), pilna = /^(gaz|czad|ogien)$/.test(a.k), wl = [];
@@ -43,7 +41,7 @@
       (pilna ? (a.k === "gaz" ? '<p class="c">Dzwoń dopiero na zewnątrz:</p>' : "") + '<div class="tel">' + t[0] + "</div>" : "") +
       (a.pilne ? '<p class="pilne">' + a.pilne + "</p>" : "") +
       (moje.length ? '<div class="karta">' + moje.join("") + "</div>" : "") +
-      '<ol class="kroki">' + a.kroki.map(function (k) { return "<li>" + k + "</li>"; }).join("") + "</ol><h3>Do kogo dzwonić</h3><p>" + a.kto + "</p>" + (wod ? '<p class="c">Numery dla: ' + esc(gm.n) + '. <a href="#dom">Zmień miejscowość</a></p>' : "") + tele + (window.FACHOWCY ? window.FACHOWCY(a.k) : "") +
+      '<ol class="kroki">' + a.kroki.map(function (k) { return "<li>" + k + "</li>"; }).join("") + "</ol><h3>Do kogo dzwonić</h3><p>" + a.kto + "</p>" + (wod ? '<label for="gmina">Numery dla miejscowości:<select id="gmina">' + window.GMINY.map(function (g) { return '<option value="' + g.k + '"' + (g === gm ? " selected" : "") + ">" + esc(g.n) + "</option>"; }).join("") + "</select></label>" : "") + tele + (window.FACHOWCY ? window.FACHOWCY(a.k) : "") +
       (a.dom.length && !a.dom.some(function (k) { return dom[k]; }) ? '<p class="c">Nie wiesz, gdzie są zawory lub bezpieczniki? <a href="#dom">Zapisz to w „Mój dom”</a>, zanim będzie potrzebne.</p>' : "");
   }
   function pokaz() {
@@ -56,11 +54,14 @@
   addEventListener("hashchange", pokaz);
   addEventListener("fachowcy", function () { var h = location.hash.slice(1); A.forEach(function (x) { if (x.k === h) awaria(x); }); });
   POLA.forEach(function (k) {
-    var e = $("p-" + k); e.value = dom[k] || (k === "gmina" ? "miasto" : "");
+    var e = $("p-" + k); e.value = dom[k] || "";
     e.addEventListener("input", function () { dom[k] = e.value.trim(); $("zap").textContent = zapisz() ? "Zapisane w tym telefonie." : "Nie udało się zapisać w tej przeglądarce."; });
   });
   $("f").addEventListener("submit", function (e) { e.preventDefault(); });
-  $("wyczysc").addEventListener("click", function () { dom = {}; POLA.forEach(function (k) { $("p-" + k).value = k === "gmina" ? "miasto" : ""; }); zapisz(); $("zap").textContent = "Wyczyszczone."; });
+  $("wyczysc").addEventListener("click", function () { dom = dom.gmina ? { gmina: dom.gmina } : {}; POLA.forEach(function (k) { $("p-" + k).value = ""; }); zapisz(); $("zap").textContent = "Wyczyszczone."; });
+  if (dom.adres) { delete dom.adres; zapisz(); } /* pole usunięte */
+  $("f").addEventListener("submit", function (e) { e.preventDefault(); if (document.activeElement) document.activeElement.blur(); $("zap").textContent = zapisz() ? "Zapisane w tym telefonie." : "Nie udało się zapisać w tej przeglądarce."; });
+  $("opis").addEventListener("change", function (e) { if (e.target.id !== "gmina") return; dom.gmina = e.target.value; zapisz(); var y = scrollY; pokaz(); scrollTo(0, y); $("gmina").focus({ preventScroll: true }); });
   try { localStorage.removeItem("awaria_duze"); } catch (e) {}
   pokaz();
   if ("serviceWorker" in navigator && /(^localhost|radomskolastminute\.pl)$/.test(location.hostname)) navigator.serviceWorker.register("sw.js").catch(function () {});
