@@ -122,12 +122,36 @@
     akcja($("k-hf"), async function () { if ($("k-nowe").value.length < 8) rzuc("Hasło musi mieć co najmniej 8 znaków."); await Z.haslo($("k-nowe").value); $("k-nowe").value = ""; blad("Hasło zmienione."); });
     akcja($("k-us"), async function () { await Z.usun(); await stan(); await odswiez(); location.hash = "fachowcy"; }); akcja($("k-wy"), wyjdz);
   }
+  /* ---- powiadomienia administratora ---- */
+  function baj(k) { var s = atob(k.replace(/-/g, "+").replace(/_/g, "/")), a = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; }
+  async function dzwonek() {
+    var e = $("k-dz"); if (!e || PROBA) return;
+    var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+      e.innerHTML = "<h3>Powiadomienia</h3><p>" + (ios ? "Na iPhonie: dotknij Udostępnij, potem „Do ekranu początkowego”. Otwórz aplikację z nowej ikony i zaloguj się." : "Ta przeglądarka nie obsługuje powiadomień. Otwórz aplikację w Chrome.") + "</p>"; return;
+    }
+    var rej = await navigator.serviceWorker.ready, sub = await rej.pushManager.getSubscription(), jest = !!sub;
+    e.innerHTML = "<h3>Powiadomienia</h3><p>" + (jest ? "Włączone na tym urządzeniu. Damy znać o każdym nowym wpisie." : "Damy znać na tym urządzeniu, gdy wpisze się nowy fachowiec.") + '</p><button class="btn' + (jest ? " dr" : "") + '" id="k-dzb" type="button">' + (jest ? "Wyłącz powiadomienia" : "Włącz powiadomienia") + '</button><p class="zap" id="k-dzi" role="status"></p>';
+    $("k-dzb").onclick = async function () {
+      var b = this, info = function (t) { $("k-dzi").textContent = t; }; b.disabled = true;
+      try {
+        if (jest) { await baza.r("push_usun", { p_endpoint: sub.endpoint }); await sub.unsubscribe(); await dzwonek(); info("Wyłączone."); return; }
+        if (await Notification.requestPermission() !== "granted") rzuc("Powiadomienia są zablokowane. Dotknij kłódki przy adresie strony i zezwól na powiadomienia.");
+        var k = await baza.r("push_klucz"); if (!k) rzuc("Powiadomienia nie są jeszcze gotowe. Spróbuj później.");
+        if (sub) await sub.unsubscribe();
+        sub = await rej.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: baj(k) });
+        try { await baza.r("push_zapisz", { p_endpoint: sub.endpoint }); } catch (x) { await sub.unsubscribe(); throw x; }
+        await dzwonek(); info("Włączone. Za chwilę przyjdzie próbne powiadomienie.");
+      } catch (x) { b.disabled = false; info(x.message); }
+    };
+  }
   async function panel() {
     var l = []; try { l = (await Z.alista()) || []; } catch (e) {}
     $("konto").innerHTML = '<a class="wroc" href="#fachowcy">‹ Fachowcy</a><h2>Panel administratora</h2>' + INFO + "<p>Zadzwoń pod numer i sprawdź, czy to ta osoba. Dopiero potem zatwierdź.</p>" + '<p class="zap" id="k-info" role="status"></p>' +
-      (l.length ? l.map(function (x, i) { return '<div class="karta"><p><b>' + { czeka: "Czeka na sprawdzenie", ok: "Widoczny", odrzucony: "Odrzucony" }[x.status] + "</b></p>" + karta(x) + '<div class="dwa">' + (x.status !== "ok" ? '<button class="btn" data-i="' + i + '" data-s="ok" type="button">Zatwierdź</button>' : "") + (x.status !== "odrzucony" ? '<button class="btn dr" data-i="' + i + '" data-s="odrzucony" type="button">' + (x.status === "ok" ? "Ukryj" : "Odrzuć") + "</button>" : "") + "</div></div>"; }).join("") : "<p>Brak zgłoszeń.</p>") +
+      (PROBA ? "" : '<div class="karta" id="k-dz"></div>') + (l.length ? l.map(function (x, i) { return '<div class="karta"><p><b>' + { czeka: "Czeka na sprawdzenie", ok: "Widoczny", odrzucony: "Odrzucony" }[x.status] + "</b></p>" + karta(x) + '<div class="dwa">' + (x.status !== "ok" ? '<button class="btn" data-i="' + i + '" data-s="ok" type="button">Zatwierdź</button>' : "") + (x.status !== "odrzucony" ? '<button class="btn dr" data-i="' + i + '" data-s="odrzucony" type="button">' + (x.status === "ok" ? "Ukryj" : "Odrzuć") + "</button>" : "") + "</div></div>"; }).join("") : "<p>Brak zgłoszeń.</p>") +
       (PROBA ? '<button class="link" id="k-wr" type="button">Wróć do konta fachowca</button>' : '<button class="link" id="k-wy" type="button">Wyloguj</button>');
     $("konto").querySelectorAll("[data-s]").forEach(function (b) { akcja(b, async function () { await Z.astatus(l[b.dataset.i], b.dataset.s); await odswiez(); await panel(); blad(b.dataset.s === "ok" ? "Zatwierdzone. Fachowiec jest już na liście." : "Zapisane."); }); });
+    dzwonek().catch(function () {});
     if ($("k-wr")) $("k-wr").onclick = async function () { await stan(); konto(); }; akcja($("k-wy"), wyjdz);
   }
   document.querySelectorAll('a[href="#konto"]').forEach(function (a) { a.addEventListener("click", function () { if (ja) konto(); else wejscie(!a.dataset.log); }); });
