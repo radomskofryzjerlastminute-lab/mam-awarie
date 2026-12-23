@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://awaria.radomskolastminute.pl/sitemap.xml

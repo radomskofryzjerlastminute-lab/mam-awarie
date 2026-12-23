@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mam awarię!</title>
+<meta name="claude:search" content="Aplikacja z instrukcjami na domowe awarie: woda, gaz, czad, pożar, prąd, kanalizacja, ogrzewanie, zatrzaśnięte drzwi. Pokazuje kroki, numery pogotowi w Radomsku i notatki o własnym domu. Żółto-grafitowy wygląd z dużymi kafelkami.">
+<meta name="description" content="Domowa awaria w Radomsku? Co zrobić najpierw i do kogo zadzwonić. Za darmo i bez reklam.">
+<meta name="theme-color" content="#ffc93c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="ikona.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="ikona-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div>
+  <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4 46 43H2z" class="zn" stroke-width="4" stroke-linejoin="round"/><path d="M24 17v13" class="zw" stroke-width="5" stroke-linecap="round"/><circle cx="24" cy="37" r="3" class="zw" stroke-width="0"/></svg>
+  <div><h1>Mam awarię!</h1><p>Radomsko i okolice</p></div>
+  <button id="litery" type="button" aria-pressed="false" aria-label="Większe litery">A+</button>
+  <a href="tel:112" aria-label="Zadzwoń pod 112">112</a>
+</div></header>
+<main>
+  <section id="start"><h2>Co się stało?</h2><div class="siatka" id="kafle"></div><p class="c">Zagrożone życie lub zdrowie? Najpierw dzwoń pod 112.</p><a class="karta pas" href="#fachowcy"><b>Jesteś fachowcem? Dodaj się za darmo</b><span>Znasz fachowca? Zaproś go</span></a><p><a href="#kawa">☕ Postaw kawę twórcy aplikacji</a></p></section>
+  <section id="opis" hidden></section>
+  <section id="numery-tel" hidden><h2>Ważne numery</h2><div class="tel" id="numery"></div><h2>Spółdzielnie w Radomsku</h2><div class="tel" id="admin"></div><h2>Woda i ścieki w gminach</h2><div id="gminy"></div><p class="c">Numery PGK dotyczą Radomska. Sprawdzone 23 grudnia 2026.</p></section>
+  <section id="dom" hidden><h2>Mój dom</h2>
+    <div class="powitanie"><picture><source media="(prefers-reduced-motion: reduce)" srcset="minutek-stoi.webp"><img src="minutek.webp" alt="Kotek Minutek" width="280" height="402"></picture><p class="dymek">Cześć, tu Minutek! Zapisz to dziś, zanim coś się zepsuje.</p></div>
+    <form id="f">
+      <label for="p-adres">Mój adres<span>Podasz go bez szukania przy telefonie na 112</span><input id="p-adres" autocomplete="off" placeholder="Ulica, numer, piętro"></label>
+      <label for="p-gmina">Gdzie mieszkam?<span>Pokażemy właściwy numer przy awarii wody</span><select id="p-gmina"></select></label>
+      <label for="p-woda">Gdzie jest zawór wody?<input id="p-woda" autocomplete="off" placeholder="np. w łazience, za klapką"></label>
+      <label for="p-gaz">Gdzie jest zawór gazu?<input id="p-gaz" autocomplete="off" placeholder="np. w szafce na korytarzu"></label>
+      <label for="p-prad">Gdzie są bezpieczniki?<input id="p-prad" autocomplete="off" placeholder="np. nad drzwiami wejściowymi"></label>
+      <label for="p-adm">Telefon do administracji<input id="p-adm" type="tel" autocomplete="off"></label>
+      <label for="p-fach">Telefon do mojego hydraulika lub elektryka<input id="p-fach" type="tel" autocomplete="off"></label>
+    </form>
+    <p class="zap" id="zap" role="status"></p>
+    <p class="c">Zapisuje się samo i tylko w tym telefonie. Nikt poza Tobą tego nie widzi.</p>
+    <button class="link" id="wyczysc" type="button">Wyczyść wszystko</button>
+  </section>
+  <section id="fachowcy" hidden><h2>Fachowcy</h2>
+    <div id="f-lista"></div>
+    <div class="zach"><h3>Jesteś fachowcem? Dodaj się za darmo</h3><p>Hydraulik, elektryk, ślusarz, serwis pieców? Ktoś w okolicy właśnie Cię szuka.</p><ul><li>Klient dzwoni prosto do Ciebie.</li><li>Bez prowizji i bez opłat za wpis.</li><li>Na urlopie wyłączasz wpis jednym dotknięciem.</li></ul><a class="btn zol" href="#konto">Załóż konto</a><a class="btn obr" href="#konto" data-log="1">Zaloguj się</a></div>
+    <div class="karta"><h3>Znasz dobrego fachowca?</h3><p>Zaproś go do aplikacji. Następnym razem ktoś z sąsiadów nie będzie szukał pomocy w panice.</p><button class="btn" id="zapros" type="button">Zaproś fachowca</button><p class="zap" id="zaprosInfo" role="status"></p></div>
+    <div class="karta"><h3>Zanim ktoś przyjedzie</h3><ul><li>Zapytaj o cenę dojazdu i pierwszej godziny. W nocy i w święta bywa drożej.</li><li>Zapytaj, kiedy będzie i jak się nazywa.</li><li>Poproś o SMS z ustaloną ceną.</li><li>Nie płać całości z góry.</li><li>Po naprawie weź rachunek. Przyda się ubezpieczycielowi.</li><li>Przy gazie i prądzie poproś o pokazanie uprawnień.</li></ul></div>
+    <details><summary>Informacja o prywatności i zasady</summary>
+      <h3>Administrator danych</h3><p>Kontakt: kontakt@radomskolastminute.pl</p>
+      <h3>Mieszkańcy</h3><p>Korzystasz bez konta i bez podawania danych. „Mój dom” zapisuje się tylko w Twoim telefonie.</p>
+      <h3>Fachowcy</h3><p>Zakładasz konto na login i hasło, bez e-maila. Hasło jest zaszyfrowane. Nazwa, telefon, branża, zasięg, godziny i opis są publiczne. Pokazujemy je za Twoją zgodą (art. 6 ust. 1 lit. a RODO), po sprawdzeniu numeru. Konto prowadzimy na podstawie umowy (lit. b), a przed nadużyciami chronimy je na podstawie prawnie uzasadnionego interesu (lit. f).</p>
+      <h3>Komu i jak długo</h3><p>Dane przechowują dla nas dostawcy hostingu i bazy danych. Mamy je do usunięcia konta. Usuniesz je w każdej chwili przyciskiem „Usuń konto”.</p>
+      <h3>Twoje prawa</h3><p>Możesz poprosić o dostęp do danych, poprawienie, usunięcie, ograniczenie i przeniesienie, wycofać zgodę oraz złożyć skargę do Prezesa UODO. Podanie danych jest dobrowolne, ale bez nich nie dodamy wpisu.</p>
+      <h3>Zasady</h3><p>Aplikacja jest informacyjna i bezpłatna. Umawiasz się bezpośrednio z fachowcem i to on odpowiada za swoją pracę i cenę. Wolno wpisać tylko siebie lub swoją firmę. Możemy ukryć wpis, który jest nieprawdziwy.</p></details>
+    <p><a href="#kawa">☕ Postaw kawę twórcy aplikacji</a></p>
+  </section>
+  <section id="konto" hidden></section><div id="robot"></div>
+  <section id="kawa" hidden><a class="wroc" href="#start">‹ Start</a><h2>Postaw kawę ☕</h2><p>Aplikacja jest darmowa i bez reklam. Jeśli Ci pomogła, możesz postawić kawę. To dobrowolne.</p><a class="btn" href="https://buycoffee.to/kawadlalastminute" target="_blank" rel="noopener">Postaw kawę</a><div class="qr"><img src="kawa-qr.png" alt="Kod QR do strony buycoffee.to/kawadlalastminute" width="448" height="448"><p>Albo zeskanuj kod drugim telefonem</p></div></section>
+  <noscript><p>Włącz JavaScript. Gaz: 992. Prąd: 991. Zagrożenie życia: 112. Woda w Radomsku: 44 682 46 44.</p></noscript>
+</main>
+<nav aria-label="Menu"><a href="#start">Awaria</a><a href="#numery-tel">Numery</a><a href="#dom">Mój dom</a><a href="#fachowcy">Fachowcy</a></nav>
+<script src="dane.js"></script>
+<script src="config.js"></script>
+<script src="konta.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
