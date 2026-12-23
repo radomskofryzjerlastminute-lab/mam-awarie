@@ -17,7 +17,7 @@
     wyjdz: async function () { P.u = null; }, kto: async function () { return P.u; }, moj: async function () { return P.w[P.u] || null; }, admin: async function () { return false; },
     zapisz: async function (d) { var s = P.w[P.u]; P.w[P.u] = Object.assign({ id: P.u, aktywny: s ? s.aktywny : true, zmieniono: Date.now(), status: "czeka" }, d); },
     aktywny: async function (v) { P.w[P.u].aktywny = v; }, usun: async function () { delete P.w[P.u]; delete P.k[P.u]; P.u = null; },
-    alista: async function () { return Object.values(P.w); }, astatus: async function (x, s) { P.w[x.id].status = s; }, haslo: async function (h) { P.k[P.u] = h; }
+    alista: async function () { return Object.values(P.w); }, astatus: async function (x, s) { P.w[x.id].status = s; }, ausun: async function (x) { delete P.w[x.id]; }, haslo: async function (h) { P.k[P.u] = h; }
   };
   /* ---- Supabase ---- */
   var sb, WID = null;
@@ -47,7 +47,7 @@
     moj: async function () { return ((await baza.r("moj_wpis")) || [])[0] || null; }, admin: function () { return baza.r("jestem_adminem"); },
     zapisz: function (d) { return baza.r("zapisz_wpis", { p_nazwa: d.nazwa, p_telefon: d.telefon, p_branze: d.branze, p_zasieg: d.zasieg, p_godziny: d.godziny, p_opis: d.opis, p_noc: d.noc, p_zgoda: true }); },
     aktywny: function (v) { return baza.r("ustaw_aktywny", { p: v }); }, usun: async function () { await baza.r("usun_konto"); await sb.auth.signOut({ scope: "local" }); },
-    alista: function () { return baza.r("admin_lista"); }, astatus: function (x, s) { return baza.r("admin_status", { p_id: x.id, p_status: s, p_zmieniono: x.zmieniono }); },
+    alista: function () { return baza.r("admin_lista"); }, astatus: function (x, s) { return baza.r("admin_status", { p_id: x.id, p_status: s, p_zmieniono: x.zmieniono }); }, ausun: function (x) { return baza.r("admin_usun", { p_id: x.id }); },
     haslo: async function (h) { var r = await sb.auth.updateUser({ password: h }); if (r.error) throw r.error; }
   };
   var Z = PROBA ? proba : baza;
@@ -55,7 +55,7 @@
   /* ---- lista ---- */
   function karta(x) {
     return '<div class="tel"><a href="tel:' + esc(x.telefon) + '"><span><b>' + esc(x.nazwa) + "</b><small>" + x.branze.map(function (b) { return esc(B[b] || b); }).join(", ") + (x.zasieg ? " · " + esc(x.zasieg) : "") + "</small>" +
-      (x.godziny ? "<small>" + esc(x.godziny) + "</small>" : "") + (x.noc ? '<small class="noc">Także w nocy i w święta</small>' : "") + (x.opis ? "<small>" + esc(x.opis) + "</small>" : "") + "</span><strong>" + esc(tel(x.telefon)) + "</strong></a></div>";
+      (x.godziny ? "<small>" + esc(x.godziny) + "</small>" : "") + (x.noc && x.godziny !== DOBA ? '<small class="noc">Także w nocy i w święta</small>' : "") + (x.opis ? "<small>" + esc(x.opis) + "</small>" : "") + "</span><strong>" + esc(tel(x.telefon)) + "</strong></a></div>";
   }
   function rysujListe() {
     $("f-lista").innerHTML = lista.length ? lista.map(karta).join("") : '<div class="karta"><h3>Lista dopiero powstaje</h3><p>Fachowcy wpisują się sami, a my sprawdzamy każdy numer, zanim go pokażemy.</p></div>';
@@ -94,31 +94,54 @@
       await (nowe ? Z.zaloz(l, h) : Z.wejdz(l, h)); await stan(); konto();
     });
   }
+  /* ---- dni i godziny: w bazie jeden czytelny tekst, np. „pon.–pt. 8:00–18:00” ---- */
+  var DNI = ["pon.", "wt.", "śr.", "czw.", "pt.", "sob.", "niedz."], DOBA = "Całą dobę, 7 dni w tygodniu";
+  function tekstGodzin(dni, od, d) {
+    var g = [], i, j; for (i = 0; i < 7; i++) if (dni[i]) { j = i; while (j < 6 && dni[j + 1]) j++; g.push(j - i > 1 ? DNI[i] + "–" + DNI[j] : j > i ? DNI[i] + ", " + DNI[j] : DNI[i]); i = j; }
+    return (dni.every(Boolean) ? "codziennie" : g.join(", ")) + " " + od + "–" + d;
+  }
+  function czytajGodziny(t) {
+    var w = { doba: t === DOBA, dni: [1, 1, 1, 1, 1, 0, 0], od: "8:00", d: "18:00" }, m = /^(.*) (\d{1,2}:\d\d)–(\d{1,2}:\d\d)$/.exec(t || ""); if (!m) return w;
+    var d = [0, 0, 0, 0, 0, 0, 0], ok = 1;
+    if (m[1] === "codziennie") d = [1, 1, 1, 1, 1, 1, 1]; else m[1].split(", ").forEach(function (x) { var p = x.split("–").map(function (y) { return DNI.indexOf(y); }), a = p[0], b = p.length > 1 ? p[1] : a; if (a < 0 || b < a) ok = 0; else for (; a <= b; a++) d[a] = 1; });
+    return ok ? { doba: false, dni: d, od: m[2], d: m[3] } : w;
+  }
+  function poleGodzin(t) {
+    var w = czytajGodziny(t), op = function (x, od) { var s = ""; for (var i = od ? 0 : 1; i < (od ? 48 : 49); i++) { var h = (i >> 1) + ":" + (i % 2 ? "30" : "00"); s += "<option" + (h === x ? " selected" : "") + ">" + h + "</option>"; } return s; };
+    return '<fieldset id="k-gg"><legend>Kiedy odbierasz telefon?</legend><div class="wyb"><label for="k-doba"><input type="checkbox" id="k-doba"' + (w.doba ? " checked" : "") + '><i>Całą dobę, 7 dni (24/7)</i></label></div><div id="k-dg"><p class="c">Albo zaznacz dni i godziny:</p><div class="wyb" id="k-dni">' +
+      DNI.map(function (n, i) { return '<label for="d-' + i + '"><input type="checkbox" id="d-' + i + '"' + (w.dni[i] ? " checked" : "") + "><i>" + n + "</i></label>"; }).join("") + '</div><div class="dwa"><label for="k-od">Od<select id="k-od">' + op(w.od, 1) + '</select></label><label for="k-do">Do<select id="k-do">' + op(w.d, 0) + '</select></label></div></div><p class="c" id="k-gt" aria-live="polite"></p></fieldset>';
+  }
+  function godzinyZPol() {
+    if ($("k-doba").checked) return DOBA; var d = DNI.map(function (n, i) { return $("d-" + i).checked; });
+    if (!d.some(Boolean)) rzuc("Zaznacz przynajmniej jeden dzień albo całą dobę."); if ($("k-od").value === $("k-do").value) rzuc("Godziny „od” i „do” są takie same."); return tekstGodzin(d, $("k-od").value, $("k-do").value);
+  }
+  function pokazGodziny() { var b = $("k-doba").checked; $("k-dg").hidden = b; $("k-nocl").hidden = b; try { $("k-gt").textContent = "Mieszkańcy zobaczą: " + godzinyZPol(); } catch (e) { $("k-gt").textContent = e.message; } }
   function formularz() {
     var w = wpis || { branze: [] };
     $("konto").innerHTML = '<a class="wroc" href="#fachowcy">‹ Fachowcy</a><h2>' + (wpis ? "Zmień wpis" : "Twój wpis") + "</h2>" + INFO + '<form id="k-f">' +
       pole("k-nazwa", "Imię lub nazwa firmy", "", 'maxlength="60" required') + pole("k-tel", "Telefon", "Zobaczą go mieszkańcy", 'type="tel" required') +
-      '<fieldset><legend>Czym się zajmujesz?</legend><div class="wyb">' + Object.keys(B).map(function (b) { return '<label for="b-' + b + '"><input type="checkbox" id="b-' + b + '" value="' + b + '"' + (w.branze.indexOf(b) >= 0 ? " checked" : "") + "><i>" + B[b] + "</i></label>"; }).join("") + "</div></fieldset>" +
-      pole("k-zasieg", "Gdzie dojeżdżasz?", "", 'maxlength="80" placeholder="np. Radomsko i 20 km"') + pole("k-godz", "Kiedy odbierasz?", "", 'maxlength="60" placeholder="np. pon.–sob. 7–20"') + pole("k-opis", "Kilka słów o Tobie", "Nieobowiązkowe", 'maxlength="200"') +
-      '<label class="zgoda" for="k-noc"><input type="checkbox" id="k-noc"' + (w.noc ? " checked" : "") + '><b>Przyjeżdżam także w nocy i w święta</b></label><label class="zgoda" for="k-zgoda"><input type="checkbox" id="k-zgoda"' + (wpis ? " checked" : "") + "><b>Zgadzam się, żeby te dane były widoczne dla wszystkich w aplikacji. Wpis mogę usunąć w każdej chwili.</b></label>" +
+      '<fieldset><legend>Czym się zajmujesz?</legend><div class="wyb" id="k-br">' + Object.keys(B).map(function (b) { return '<label for="b-' + b + '"><input type="checkbox" id="b-' + b + '" value="' + b + '"' + (w.branze.indexOf(b) >= 0 ? " checked" : "") + "><i>" + B[b] + "</i></label>"; }).join("") + "</div></fieldset>" +
+      pole("k-zasieg", "Gdzie dojeżdżasz?", "", 'maxlength="80" placeholder="np. Radomsko i 20 km"') + poleGodzin(w.godziny) + pole("k-opis", "Kilka słów o Tobie", "Nieobowiązkowe", 'maxlength="200"') +
+      '<label class="zgoda" id="k-nocl" for="k-noc"><input type="checkbox" id="k-noc"' + (w.noc ? " checked" : "") + '><b>Przyjeżdżam także w nocy i w święta</b></label><label class="zgoda" for="k-zgoda"><input type="checkbox" id="k-zgoda"' + (wpis ? " checked" : "") + "><b>Zgadzam się, żeby te dane były widoczne dla wszystkich w aplikacji. Wpis mogę usunąć w każdej chwili.</b></label>" +
       '<button class="btn">' + (wpis ? "Zapisz zmiany" : "Wyślij do sprawdzenia") + '</button></form><p class="zap" id="k-info" role="status"></p>' + (wpis ? '<button class="link" id="k-an" type="button">Anuluj</button>' : '<button class="link" id="k-wy" type="button">Wyloguj</button>');
-    [["k-nazwa", "nazwa"], ["k-tel", "telefon"], ["k-zasieg", "zasieg"], ["k-godz", "godziny"], ["k-opis", "opis"]].forEach(function (x) { $(x[0]).value = w[x[1]] || ""; });
+    [["k-nazwa", "nazwa"], ["k-tel", "telefon"], ["k-zasieg", "zasieg"], ["k-opis", "opis"]].forEach(function (x) { $(x[0]).value = w[x[1]] || ""; });
+    $("k-gg").onchange = pokazGodziny; pokazGodziny();
     if ($("k-an")) $("k-an").onclick = konto; akcja($("k-wy"), wyjdz);
     akcja($("k-f"), async function () {
-      var t = $("k-tel").value.replace(/\D/g, "").replace(/^48(?=\d{9}$)/, ""), b = Array.from(document.querySelectorAll(".wyb input:checked")).map(function (e) { return e.value; }), v = function (i) { return $(i).value.trim(); };
+      var t = $("k-tel").value.replace(/\D/g, "").replace(/^48(?=\d{9}$)/, ""), b = Array.from(document.querySelectorAll("#k-br input:checked")).map(function (e) { return e.value; }), v = function (i) { return $(i).value.trim(); };
       if (v("k-nazwa").length < 3) rzuc("Podaj imię lub nazwę firmy."); if (!/^[1-9]\d{8}$/.test(t)) rzuc("Podaj telefon: 9 cyfr."); if (!b.length || b.length > 5) rzuc("Zaznacz od 1 do 5 branż."); if (!$("k-zgoda").checked) rzuc("Zaznacz zgodę na pokazanie danych.");
-      await Z.zapisz({ nazwa: v("k-nazwa"), telefon: t, branze: b, zasieg: v("k-zasieg"), godziny: v("k-godz"), opis: v("k-opis"), noc: $("k-noc").checked }); await stan(); await odswiez(); konto(); scrollTo(0, 0);
+      await Z.zapisz({ nazwa: v("k-nazwa"), telefon: t, branze: b, zasieg: v("k-zasieg"), godziny: godzinyZPol(), opis: v("k-opis"), noc: $("k-noc").checked || $("k-doba").checked }); await stan(); await odswiez(); konto(); scrollTo(0, 0);
     });
   }
   async function wyjdz() { await Z.wyjdz(); await stan(); wejscie(false); }
-  var ST = { czeka: "Czeka na sprawdzenie. Zadzwonimy pod podany numer.", ok: "Widoczny w aplikacji.", odrzucony: "Nie został przyjęty. Popraw dane albo napisz: " + C.kontakt };
+  var ST = { czeka: "Czeka na sprawdzenie. Zadzwonimy pod podany numer.", ok: "Zatwierdzony.", odrzucony: "Nie został przyjęty. Popraw dane albo napisz: " + C.kontakt };
   function konto() {
     if (!ja) return wejscie(true); if (admin) return panel(); if (!wpis) return formularz();
-    $("konto").innerHTML = '<a class="wroc" href="#fachowcy">‹ Fachowcy</a><h2>Twój wpis</h2>' + INFO + '<p class="pilne">' + ST[wpis.status].replace(/[<>&]/g, "") + (wpis.status === "ok" && !wpis.aktywny ? " Teraz ukryty, bo nie odbierasz." : "") + "</p>" + karta(wpis) +
-      '<button class="btn" id="k-ak" type="button">' + (wpis.aktywny ? "Teraz nie odbieram" : "Znowu odbieram") + '</button><button class="btn dr" id="k-ed" type="button">Zmień wpis</button><p class="zap" id="k-info" role="status"></p>' +
+    $("konto").innerHTML = '<a class="wroc" href="#fachowcy">‹ Fachowcy</a><h2>Twój wpis</h2>' + INFO + '<p class="pilne">' + ST[wpis.status].replace(/[<>&]/g, "") + "</p>" + karta(wpis) +
+      '<fieldset><legend>Czy teraz odbierasz telefony?</legend><div class="dwa"><button class="btn' + (wpis.aktywny ? "" : " dr") + '" id="k-tak" type="button" aria-pressed="' + !!wpis.aktywny + '">Dostępny</button><button class="btn' + (wpis.aktywny ? " dr" : "") + '" id="k-nie" type="button" aria-pressed="' + !wpis.aktywny + '">Niedostępny</button></div><p class="c">' + (wpis.aktywny ? "Na urlopie wybierz „Niedostępny”. Twój wpis zniknie z listy, dopóki tego nie zmienisz." : "Mieszkańcy Cię teraz nie widzą. Wybierz „Dostępny”, żeby wrócić na listę.") + '</p></fieldset><button class="btn dr" id="k-ed" type="button">Zmień wpis</button><p class="zap" id="k-info" role="status"></p>' +
       (PROBA && wpis.status === "czeka" ? '<button class="btn dr" id="k-pa" type="button">Podgląd: zobacz panel administratora</button>' : "") +
       '<details><summary>Zmień hasło</summary><form id="k-hf">' + pole("k-nowe", "Nowe hasło", "Co najmniej 8 znaków", 'type="password" autocomplete="new-password" required') + '<button class="btn dr">Zapisz hasło</button></form></details><details><summary>Usuń konto</summary><p>Wpis i konto znikną od razu. Tego nie można cofnąć.</p><button class="btn" id="k-us" type="button">Usuń na zawsze</button></details><button class="link" id="k-wy" type="button">Wyloguj</button>';
-    akcja($("k-ak"), async function () { await Z.aktywny(!wpis.aktywny); await stan(); await odswiez(); konto(); }); $("k-ed").onclick = formularz; if ($("k-pa")) $("k-pa").onclick = panel;
+    [["k-tak", true], ["k-nie", false]].forEach(function (x) { akcja($(x[0]), async function () { if (wpis.aktywny === x[1]) return; await Z.aktywny(x[1]); await stan(); await odswiez(); konto(); $(x[0]).focus(); }); }); $("k-ed").onclick = formularz; if ($("k-pa")) $("k-pa").onclick = panel;
     akcja($("k-hf"), async function () { if ($("k-nowe").value.length < 8) rzuc("Hasło musi mieć co najmniej 8 znaków."); await Z.haslo($("k-nowe").value); $("k-nowe").value = ""; blad("Hasło zmienione."); });
     akcja($("k-us"), async function () { await Z.usun(); await stan(); await odswiez(); location.hash = "fachowcy"; }); akcja($("k-wy"), wyjdz);
   }
@@ -148,9 +171,13 @@
   async function panel() {
     var l = []; try { l = (await Z.alista()) || []; } catch (e) {}
     $("konto").innerHTML = '<a class="wroc" href="#fachowcy">‹ Fachowcy</a><h2>Panel administratora</h2>' + INFO + "<p>Zadzwoń pod numer i sprawdź, czy to ta osoba. Dopiero potem zatwierdź.</p>" + '<p class="zap" id="k-info" role="status"></p>' +
-      (PROBA ? "" : '<div class="karta" id="k-dz"></div>') + (l.length ? l.map(function (x, i) { return '<div class="karta"><p><b>' + { czeka: "Czeka na sprawdzenie", ok: "Widoczny", odrzucony: "Odrzucony" }[x.status] + "</b></p>" + karta(x) + '<div class="dwa">' + (x.status !== "ok" ? '<button class="btn" data-i="' + i + '" data-s="ok" type="button">Zatwierdź</button>' : "") + (x.status !== "odrzucony" ? '<button class="btn dr" data-i="' + i + '" data-s="odrzucony" type="button">' + (x.status === "ok" ? "Ukryj" : "Odrzuć") + "</button>" : "") + "</div></div>"; }).join("") : "<p>Brak zgłoszeń.</p>") +
+      (PROBA ? "" : '<div class="karta" id="k-dz"></div>') + (l.length ? l.map(function (x, i) { return '<div class="karta"><p><b>' + { czeka: "Czeka na sprawdzenie", ok: "Widoczny", odrzucony: "Odrzucony" }[x.status] + (x.aktywny === false ? " · Niedostępny" : "") + "</b></p>" + karta(x) + '<div class="dwa">' + (x.status !== "ok" ? '<button class="btn" data-i="' + i + '" data-s="ok" type="button">Zatwierdź</button>' : "") + (x.status !== "odrzucony" ? '<button class="btn dr" data-i="' + i + '" data-s="odrzucony" type="button">' + (x.status === "ok" ? "Ukryj" : "Odrzuć") + "</button>" : "") + '</div><button class="btn dr us0" data-u="' + i + '" type="button">Usuń fachowca</button></div>'; }).join("") : "<p>Brak zgłoszeń.</p>") +
       (PROBA ? '<button class="link" id="k-wr" type="button">Wróć do konta fachowca</button>' : '<button class="link" id="k-wy" type="button">Wyloguj</button>');
     $("konto").querySelectorAll("[data-s]").forEach(function (b) { akcja(b, async function () { await Z.astatus(l[b.dataset.i], b.dataset.s); await odswiez(); await panel(); blad(b.dataset.s === "ok" ? "Zatwierdzone. Fachowiec jest już na liście." : "Zapisane."); }); });
+    $("konto").querySelectorAll("[data-u]").forEach(function (b) { akcja(b, async function () {
+      if (!b.dataset.pewne) { b.dataset.pewne = 1; b.className = "btn us"; b.textContent = "Na pewno? Dotknij jeszcze raz"; setTimeout(function () { delete b.dataset.pewne; b.className = "btn dr us0"; b.textContent = "Usuń fachowca"; }, 5000); return; }
+      await Z.ausun(l[b.dataset.u]); await odswiez(); await panel(); blad("Usunięte. Tego fachowca nie ma już na liście.");
+    }); });
     dzwonek().catch(function () {});
     if ($("k-wr")) $("k-wr").onclick = async function () { await stan(); konto(); }; akcja($("k-wy"), wyjdz);
   }

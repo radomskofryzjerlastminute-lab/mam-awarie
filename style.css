@@ -47,3 +47,7 @@ select{display:block;width:100%;min-height:50px;margin-top:5px;padding:8px 14px;
 @media(max-width:400px){h1{font-size:23px}header>div{gap:9px;padding:16px 12px}header svg{width:38px;height:38px}header a{padding:8px 12px}#litery{padding:0 10px}}
 html.duze #kafle b{overflow-wrap:anywhere;hyphens:auto}@media(max-width:360px){html.duze #kafle a{padding:12px 10px}html.duze #kafle b{font-size:14.5px}}
 [id]{scroll-margin-top:220px}.zn{fill:var(--ti);stroke:var(--ti)}.zw{fill:var(--tw);stroke:var(--tw)}
+.btn.us{background:#b3261e;border-color:#b3261e;color:#fff;margin-top:8px}
+.btn.us0{margin-top:8px;border-color:#b3261e;color:light-dark(#b3261e,#ff9c90)}#k-dz:empty{display:none}
+#k-dg>*+*{margin-top:10px}#k-gg>*+*{margin-top:10px}#k-gg .dwa label{flex:1}#k-dni{gap:6px}#k-dni i{padding:0 12px}
+fieldset .dwa+.c{margin-top:8px}
