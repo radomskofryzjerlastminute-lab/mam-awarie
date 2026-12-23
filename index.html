@@ -25,15 +25,16 @@
   <section id="dom" hidden><h2>Mój dom</h2>
     <div class="powitanie"><picture><source media="(prefers-reduced-motion: reduce)" srcset="minutek-stoi.webp"><img src="minutek.webp" alt="Kotek Minutek" width="280" height="402"></picture><p class="dymek">Wypełnij pola i zapisz. Przy awarii od razu zobaczysz, co gdzie jest.</p></div>
     <form id="f">
-      <label for="p-woda">Gdzie jest zawór wody?<input id="p-woda" autocomplete="off" placeholder="np. w łazience, za klapką"></label>
-      <label for="p-gaz">Gdzie jest zawór gazu?<input id="p-gaz" autocomplete="off" placeholder="np. w szafce na korytarzu"></label>
-      <label for="p-prad">Gdzie są bezpieczniki?<input id="p-prad" autocomplete="off" placeholder="np. nad drzwiami wejściowymi"></label>
-      <label for="p-adm">Telefon do administracji<input id="p-adm" type="tel" autocomplete="off"></label>
-      <label for="p-fach">Telefon do mojego hydraulika lub elektryka<input id="p-fach" type="tel" autocomplete="off"></label>
+      <label for="p-woda">Gdzie jest zawór wody?<input data-mik id="p-woda" autocomplete="off" placeholder="np. w łazience, za klapką"></label>
+      <label for="p-gaz">Gdzie jest zawór gazu?<input data-mik id="p-gaz" autocomplete="off" placeholder="np. w szafce na korytarzu"></label>
+      <label for="p-prad">Gdzie są bezpieczniki?<input data-mik id="p-prad" autocomplete="off" placeholder="np. nad drzwiami wejściowymi"></label>
+      <label for="p-adm">Telefon do administracji<input data-mik id="p-adm" type="tel" autocomplete="off"></label>
+      <label for="p-fach">Telefon do mojego hydraulika lub elektryka<input data-mik id="p-fach" type="tel" autocomplete="off"></label>
+      <fieldset><legend>Inne informacje</legend><p class="c">Na przykład numer polisy, serwis pieca, telefon do sąsiada z kluczem.</p><div id="inne"></div><button class="btn dr" id="dodaj" type="button">+ Dodaj pole</button></fieldset>
       <button class="btn">Zapisz</button>
     </form>
     <p class="zap" id="zap" role="status"></p>
-    <p class="c">Dane zostają tylko w tym telefonie. Nikt poza Tobą ich nie widzi.</p>
+    <p class="c">Dane zostają tylko w tym telefonie. Nikt poza Tobą ich nie widzi. Nie wpisuj haseł ani PIN-ów.<span id="mikinfo" hidden> Gdy używasz mikrofonu, głos zamienia na tekst usługa Twojego telefonu lub przeglądarki (np. Google albo Apple).</span></p>
     <button class="link" id="wyczysc" type="button">Wyczyść wszystko</button>
   </section>
   <section id="fachowcy" hidden><h2>Fachowcy</h2>
@@ -43,7 +44,7 @@
     <div class="karta"><h3>Zanim ktoś przyjedzie</h3><ul><li>Zapytaj o cenę dojazdu i pierwszej godziny. W nocy i w święta bywa drożej.</li><li>Zapytaj, kiedy będzie i jak się nazywa.</li><li>Poproś o SMS z ustaloną ceną.</li><li>Nie płać całości z góry.</li><li>Po naprawie weź rachunek. Przyda się ubezpieczycielowi.</li><li>Przy gazie i prądzie poproś o pokazanie uprawnień.</li></ul></div>
     <details><summary>Informacja o prywatności i zasady</summary>
       <h3>Administrator danych</h3><p>Kontakt: kontakt@radomskolastminute.pl</p>
-      <h3>Mieszkańcy</h3><p>Korzystasz bez konta i bez podawania danych. „Mój dom” zapisuje się tylko w Twoim telefonie.</p>
+      <h3>Mieszkańcy</h3><p>Korzystasz bez konta i bez podawania danych. „Mój dom” zapisuje się tylko w Twoim telefonie. Mikrofon działa dopiero po dotknięciu. Głos zamienia na tekst usługa Twojego telefonu lub przeglądarki (np. Google albo Apple), a my go nie dostajemy.</p>
       <h3>Fachowcy</h3><p>Zakładasz konto na login i hasło, bez e-maila. Hasło jest zaszyfrowane. Nazwa, telefon, branża, zasięg, godziny i opis są publiczne. Pokazujemy je za Twoją zgodą (art. 6 ust. 1 lit. a RODO), po sprawdzeniu numeru. Konto prowadzimy na podstawie umowy (lit. b), a przed nadużyciami chronimy je na podstawie prawnie uzasadnionego interesu (lit. f).</p>
       <h3>Komu i jak długo</h3><p>Dane przechowują dla nas dostawcy hostingu i bazy danych. Mamy je do usunięcia konta. Usuniesz je w każdej chwili przyciskiem „Usuń konto”.</p>
       <h3>Twoje prawa</h3><p>Możesz poprosić o dostęp do danych, poprawienie, usunięcie, ograniczenie i przeniesienie, wycofać zgodę oraz złożyć skargę do Prezesa UODO. Podanie danych jest dobrowolne, ale bez nich nie dodamy wpisu.</p>

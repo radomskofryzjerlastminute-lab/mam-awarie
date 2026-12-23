@@ -31,6 +31,7 @@
   function awaria(a) {
     var moje = [];
     a.dom.forEach(function (k) { if (dom[k]) moje.push("<p><b>" + ILE[k] + ":</b> " + esc(dom[k]) + "</p>"); });
+    var inne = (Array.isArray(dom.inne) ? dom.inne : []).filter(function (x) { return x.w; });
     var gm = gmina(), wod = a.k === "woda" || a.k === "kanal";
     var t = (wod && gm.l ? gm.l : a.tel.map(function (k) { return T[k]; })).map(function (x, i) { return tel(x, i ? 0 : /^(gaz|czad|ogien)$/.test(a.k) ? 2 : x.t !== "112"); }), pilna = /^(gaz|czad|ogien)$/.test(a.k), wl = [];
     if (wod && gm.l && !gm.l.length) t.push('<p class="c">Nie mamy numeru dla Twojej miejscowości. Zadzwoń do urzędu gminy.</p>');
@@ -41,7 +42,7 @@
       (pilna ? (a.k === "gaz" ? '<p class="c">Dzwoń dopiero na zewnątrz:</p>' : "") + '<div class="tel">' + t[0] + "</div>" : "") +
       (a.pilne ? '<p class="pilne">' + a.pilne + "</p>" : "") +
       (moje.length ? '<div class="karta">' + moje.join("") + "</div>" : "") +
-      '<ol class="kroki">' + a.kroki.map(function (k) { return "<li>" + k + "</li>"; }).join("") + "</ol><h3>Do kogo dzwonić</h3><p>" + a.kto + "</p>" + (wod ? '<label for="gmina">Numery dla miejscowości:<select id="gmina">' + window.GMINY.map(function (g) { return '<option value="' + g.k + '"' + (g === gm ? " selected" : "") + ">" + esc(g.n) + "</option>"; }).join("") + "</select></label>" : "") + tele + (window.FACHOWCY ? window.FACHOWCY(a.k) : "") +
+      '<ol class="kroki">' + a.kroki.map(function (k) { return "<li>" + k + "</li>"; }).join("") + "</ol><h3>Do kogo dzwonić</h3><p>" + a.kto + "</p>" + (wod ? '<label for="gmina">Numery dla miejscowości:<select id="gmina">' + window.GMINY.map(function (g) { return '<option value="' + g.k + '"' + (g === gm ? " selected" : "") + ">" + esc(g.n) + "</option>"; }).join("") + "</select></label>" : "") + tele + (inne.length ? '<div class="karta"><h3>Moje informacje</h3>' + inne.map(function (x) { return "<p><b>" + esc(x.n || "Notatka") + ":</b> " + esc(x.w) + "</p>"; }).join("") + "</div>" : "") + (window.FACHOWCY ? window.FACHOWCY(a.k) : "") +
       (a.dom.length && !a.dom.some(function (k) { return dom[k]; }) ? '<p class="c">Nie wiesz, gdzie są zawory lub bezpieczniki? <a href="#dom">Zapisz to w „Mój dom”</a>, zanim będzie potrzebne.</p>' : "");
   }
   function pokaz() {
@@ -57,8 +58,45 @@
     var e = $("p-" + k); e.value = dom[k] || "";
     e.addEventListener("input", function () { dom[k] = e.value.trim(); $("zap").textContent = zapisz() ? "Zapisane w tym telefonie." : "Nie udało się zapisać w tej przeglądarce."; });
   });
+  /* ---- mikrofon: mowa na tekst; przycisk jest tylko tam, gdzie przeglądarka to umie ---- */
+  var Mowa = window.SpeechRecognition || window.webkitSpeechRecognition, slucham = null;
+  window.MIK = function (gdzie, dom_) {
+    if (!Mowa) return;
+    gdzie.querySelectorAll("input[data-mik]").forEach(function (e) {
+      e.removeAttribute("data-mik"); var w = document.createElement("i"), b = document.createElement("button"); w.className = "mk"; e.parentNode.insertBefore(w, e); w.append(e, b); var m = document.createElement("small"); m.className = "mki"; m.setAttribute("role", "status"); w.after(m); var info = function (t) { m.textContent = t; };
+      b.type = "button"; b.className = "mik"; b.setAttribute("aria-label", "Powiedz zamiast pisać"); b.setAttribute("aria-pressed", "false");
+      b.innerHTML = '<svg viewBox="0 0 48 48" width="26" height="26" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" aria-hidden="true"><rect x="17" y="5" width="14" height="24" rx="7"/><path d="M10 22a14 14 0 0 0 28 0M24 36v7M16 43h16"/></svg>';
+      b.addEventListener("click", function (ev) {
+        ev.preventDefault(); if (slucham) { var st = slucham, ten = st.b === b; slucham = null; st.r.abort(); st.b.setAttribute("aria-pressed", "false"); if (ten) { info(""); return; } }
+        var czas = setTimeout(function () { if (slucham === moj) { slucham = null; r.abort(); b.setAttribute("aria-pressed", "false"); info("Nic nie usłyszałem. Dotknij mikrofonu i powiedz jeszcze raz."); } }, 12000), r = new Mowa(), moj = { r: r, b: b }, wynik = false; slucham = moj; r.lang = "pl-PL"; r.interimResults = false; r.maxAlternatives = 1;
+        r.onresult = function (x) {
+          var t = x.results[0][0].transcript.trim(), max = e.maxLength > 0 ? e.maxLength : 200; wynik = true;
+          if (e.type === "tel") { t = t.replace(/\D/g, ""); if (t.length < 3) { info("Nie usłyszałem numeru. Powiedz same cyfry."); return; } e.value = t.slice(0, 15); }
+          else { t = t.charAt(0).toUpperCase() + t.slice(1); e.value = (e.value.trim() ? e.value.trim() + " " + t : t).slice(0, max); }
+          info((dom_ ? "Zapisane" : "Wpisane") + ". Sprawdź, czy się zgadza."); e.dispatchEvent(new Event("input", { bubbles: true }));
+        };
+        r.onerror = function (x) { if (x.error === "aborted") return; wynik = true; info(/not-allowed|service/.test(x.error) ? "Mikrofon jest zablokowany. Zezwól na niego w ustawieniach strony." : x.error === "network" ? "Mikrofon potrzebuje internetu. Wpisz tekst ręcznie." : "Nic nie usłyszałem. Dotknij mikrofonu i powiedz jeszcze raz."); };
+        r.onend = function () { clearTimeout(czas); b.setAttribute("aria-pressed", "false"); if (slucham === moj) slucham = null; if (!wynik && m.textContent === "Słucham. Mów teraz.") info(""); };
+        try { r.start(); b.setAttribute("aria-pressed", "true"); info("Słucham. Mów teraz."); } catch (x) { slucham = null; info("Mikrofon teraz nie działa. Wpisz tekst ręcznie."); }
+      });
+    });
+  };
+  addEventListener("hashchange", function () { if (slucham) { var st = slucham; slucham = null; st.r.abort(); } });
+
+  /* ---- własne pola ---- */
+  function rysujInne() {
+    var l = Array.isArray(dom.inne) ? dom.inne : []; $("inne").innerHTML = l.map(function (x, i) {
+      return '<div class="inne"><label for="in-' + i + '">Nazwa<input data-mik id="in-' + i + '" data-i="' + i + '" data-p="n" maxlength="40" autocomplete="off" placeholder="np. Numer polisy"></label><label for="iw-' + i + '">Treść<input data-mik id="iw-' + i + '" data-i="' + i + '" data-p="w" maxlength="200" autocomplete="off"></label><button class="link" type="button" data-us="' + i + '">Usuń to pole</button></div>';
+    }).join(""); l.forEach(function (x, i) { $("in-" + i).value = x.n || ""; $("iw-" + i).value = x.w || ""; });
+    $("dodaj").hidden = l.length >= 10; window.MIK($("inne"), 1);
+  }
+  function zapiszInfo() { $("zap").textContent = zapisz() ? "Zapisane w tym telefonie." : "Nie udało się zapisać w tej przeglądarce."; }
+  $("dodaj").addEventListener("click", function () { if (!Array.isArray(dom.inne)) dom.inne = []; dom.inne.push({ n: "", w: "" }); rysujInne(); $("in-" + (dom.inne.length - 1)).focus(); });
+  $("inne").addEventListener("input", function (e) { var x = dom.inne[e.target.dataset.i]; if (!x) return; x[e.target.dataset.p] = e.target.value.trim(); zapiszInfo(); });
+  $("inne").addEventListener("click", function (e) { var b = e.target.closest("[data-us]"); if (!b) return; dom.inne.splice(+b.dataset.us, 1); rysujInne(); zapiszInfo(); $("dodaj").focus(); });
+  window.MIK($("f"), 1); $("mikinfo").hidden = !Mowa; rysujInne();
   $("f").addEventListener("submit", function (e) { e.preventDefault(); });
-  $("wyczysc").addEventListener("click", function () { dom = dom.gmina ? { gmina: dom.gmina } : {}; POLA.forEach(function (k) { $("p-" + k).value = ""; }); zapisz(); $("zap").textContent = "Wyczyszczone."; });
+  $("wyczysc").addEventListener("click", function () { dom = dom.gmina ? { gmina: dom.gmina } : {}; POLA.forEach(function (k) { $("p-" + k).value = ""; }); rysujInne(); zapisz(); $("zap").textContent = "Wyczyszczone."; });
   if (dom.adres) { delete dom.adres; zapisz(); } /* pole usunięte */
   $("f").addEventListener("submit", function (e) { e.preventDefault(); if (document.activeElement) document.activeElement.blur(); $("zap").textContent = zapisz() ? "Zapisane w tym telefonie." : "Nie udało się zapisać w tej przeglądarce."; });
   $("opis").addEventListener("change", function (e) { if (e.target.id !== "gmina") return; dom.gmina = e.target.value; zapisz(); var y = scrollY; pokaz(); scrollTo(0, y); $("gmina").focus({ preventScroll: true }); });

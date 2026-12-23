@@ -144,13 +144,13 @@
   function formularz() {
     var w = wpis || { branze: [] };
     $("konto").innerHTML = '<a class="wroc" href="#fachowcy">‹ Fachowcy</a><h2>' + (wpis ? "Zmień wpis" : "Twój wpis") + "</h2>" + INFO + '<form id="k-f">' +
-      pole("k-nazwa", "Imię lub nazwa firmy", "", 'maxlength="60" required') + pole("k-tel", "Telefon", "Zobaczą go mieszkańcy", 'type="tel" required') +
+      pole("k-nazwa", "Imię lub nazwa firmy", "", 'data-mik maxlength="60" required') + pole("k-tel", "Telefon", "Zobaczą go mieszkańcy", 'data-mik type="tel" required') +
       '<fieldset><legend>Czym się zajmujesz?</legend><div class="wyb" id="k-br">' + Object.keys(B).map(function (b) { return '<label for="b-' + b + '"><input type="checkbox" id="b-' + b + '" value="' + b + '"' + (w.branze.indexOf(b) >= 0 ? " checked" : "") + "><i>" + B[b] + "</i></label>"; }).join("") + "</div></fieldset>" +
-      pole("k-zasieg", "Gdzie dojeżdżasz?", "", 'maxlength="80" placeholder="np. Radomsko i 20 km"') + poleGodzin(w.godziny) + pole("k-opis", "Kilka słów o Tobie", "Nieobowiązkowe", 'maxlength="200"') +
+      pole("k-zasieg", "Gdzie dojeżdżasz?", "", 'data-mik maxlength="80" placeholder="np. Radomsko i 20 km"') + poleGodzin(w.godziny) + pole("k-opis", "Kilka słów o Tobie", "Nieobowiązkowe", 'data-mik maxlength="200"') +
       '<label class="zgoda" id="k-nocl" for="k-noc"><input type="checkbox" id="k-noc"' + (w.noc ? " checked" : "") + '><b>Przyjeżdżam także w nocy i w święta</b></label><label class="zgoda" for="k-zgoda"><input type="checkbox" id="k-zgoda"' + (wpis ? " checked" : "") + "><b>Zgadzam się, żeby te dane były widoczne dla wszystkich w aplikacji. Wpis mogę usunąć w każdej chwili.</b></label>" +
       '<button class="btn">' + (wpis ? "Zapisz zmiany" : "Wyślij do sprawdzenia") + '</button></form><p class="zap" id="k-info" role="status"></p>' + (wpis ? '<button class="link" id="k-an" type="button">Anuluj</button>' : '<button class="link" id="k-wy" type="button">Wyloguj</button>');
     [["k-nazwa", "nazwa"], ["k-tel", "telefon"], ["k-zasieg", "zasieg"], ["k-opis", "opis"]].forEach(function (x) { $(x[0]).value = w[x[1]] || ""; });
-    $("k-gg").onchange = pokazGodziny; pokazGodziny();
+    if (window.MIK) window.MIK($("k-f")); $("k-gg").onchange = pokazGodziny; pokazGodziny();
     if ($("k-an")) $("k-an").onclick = konto; akcja($("k-wy"), wyjdz);
     akcja($("k-f"), async function () {
       var t = $("k-tel").value.replace(/\D/g, "").replace(/^48(?=\d{9}$)/, ""), b = Array.from(document.querySelectorAll("#k-br input:checked")).map(function (e) { return e.value; }), v = function (i) { return $(i).value.trim(); };
