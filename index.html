@@ -16,15 +16,14 @@
 <header><div>
   <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4 46 43H2z" class="zn" stroke-width="4" stroke-linejoin="round"/><path d="M24 17v13" class="zw" stroke-width="5" stroke-linecap="round"/><circle cx="24" cy="37" r="3" class="zw" stroke-width="0"/></svg>
   <div><h1>Mam awarię!</h1><p>Radomsko i okolice</p></div>
-<a class="kotek" href="https://aplikacje.radomskolastminute.pl/#minutek" aria-label="Zapytaj Minutka" title="Zapytaj Minutka" style="flex:none;display:block;width:48px;height:48px;padding:0;margin:0;background:none;border-radius:50%"><img src="kotek.webp" width="48" height="48" alt="" style="display:block;width:48px;height:48px;border-radius:50%"></a>
   <a href="tel:112" aria-label="Zadzwoń pod 112">112</a>
 </div></header>
 <main>
-  <section id="start"><h2>Co się stało?</h2><div class="siatka" id="kafle"></div><a class="karta pas idz" href="#fachowcy"><span class="ob"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.500 6.500a4.500 4.500 0 0 1 5.900-1.300l-3 3 1.400 1.400 3-3a4.500 4.500 0 0 1-6.300 5.600L7 20.500A2.400 2.400 0 0 1 3.500 17l8.300-8.300"/></svg></span><span><b>Potrzebny fachowiec?</b>Hydraulik, elektryk, ślusarz</span></a><p class="mala"><a href="#kawa">☕ Postaw kawę</a></p></section>
+  <section id="start"><h2>Co się stało?</h2><div class="siatka" id="kafle"></div><div style="margin:16px 0"><minutek-okno tekst="Co się dzieje? Podpowiem, gdzie dzwonić." pole="Zapytaj…" pytania="Nie ma prądu|Nie ma wody|Nie grzeje|Lekarz w nocy" kolor="#6b4300"><a href="https://aplikacje.radomskolastminute.pl/#minutek">Zapytaj Minutka</a></minutek-okno></div><a class="karta pas idz" href="#fachowcy"><span class="ob"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.500 6.500a4.500 4.500 0 0 1 5.900-1.300l-3 3 1.400 1.400 3-3a4.500 4.500 0 0 1-6.300 5.600L7 20.500A2.400 2.400 0 0 1 3.500 17l8.300-8.300"/></svg></span><span><b>Potrzebny fachowiec?</b>Hydraulik, elektryk, ślusarz</span></a><p class="mala"><a href="#kawa">☕ Postaw kawę</a></p></section>
   <section id="opis" hidden></section>
   <section id="numery-tel" hidden><h2>Ważne numery</h2><div class="tel" id="numery"></div><h2>Spółdzielnie w Radomsku</h2><div class="tel" id="admin"></div><h2>Woda i ścieki w gminach</h2><div id="gminy"></div><p class="c">Numery PGK dotyczą Radomska. Sprawdzone 23 grudnia 2026.</p></section>
   <section id="dom" hidden><h2>Mój dom</h2>
-    <div class="powitanie"><picture><source media="(prefers-reduced-motion: reduce)" srcset="minutek-stoi.webp"><img src="minutek.webp" alt="Kotek Minutek" width="280" height="402"></picture><p class="dymek">Zapisz raz. Przy awarii od razu to zobaczysz.</p></div>
+    <p class="cicho">Zapisz raz. Przy awarii od razu to zobaczysz.</p>
     <form id="f">
       <label for="p-woda">Gdzie jest zawór wody?<input data-mik id="p-woda" autocomplete="off" placeholder="np. w łazience, za klapką"></label>
       <label for="p-gaz">Gdzie jest zawór gazu?<input data-mik id="p-gaz" autocomplete="off" placeholder="np. w szafce na korytarzu"></label>
@@ -63,5 +62,6 @@
 <script src="konta.js"></script>
 <script src="app.js"></script>
 <script src="dodaj.js"></script>
+<script src="https://aplikacje.radomskolastminute.pl/minutek.js" defer></script>
 </body>
 </html>

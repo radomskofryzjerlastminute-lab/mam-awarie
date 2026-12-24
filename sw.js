@@ -1,5 +1,5 @@
 /* Działa bez internetu. Przy każdej zmianie plików podnieś numer. */
-const V = "awaria-v16", P = ["./", "dodaj.js", "kotek.webp", "index.html", "style.css", "dane.js", "config.js", "konta.js", "app.js", "manifest.webmanifest", "ikona-192.png", "kawa-qr.png", "minutek.webp", "minutek-stoi.webp", "font-poppins-latin-500.woff2", "font-poppins-latin-700.woff2", "font-poppins-latin-ext-500.woff2", "font-poppins-latin-ext-700.woff2"];
+const V = "awaria-v17", P = ["./", "dodaj.js", "index.html", "style.css", "dane.js", "config.js", "konta.js", "app.js", "manifest.webmanifest", "ikona-192.png", "kawa-qr.png", "minutek.webp", "minutek-stoi.webp", "font-poppins-latin-500.woff2", "font-poppins-latin-700.woff2", "font-poppins-latin-ext-500.woff2", "font-poppins-latin-ext-700.woff2"];
 self.addEventListener("install", e => e.waitUntil(caches.open(V).then(c => c.addAll(P.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith("awaria-") && x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", e => {
