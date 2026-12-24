@@ -2,28 +2,29 @@
 (function () {
   var $ = function (i) { return document.getElementById(i); }, T = window.TEL, A = window.AWARIE, POLA = ["woda", "gaz", "prad", "adm", "fach"];
   var ILE = { woda: "Zawór wody", gaz: "Zawór gazu", prad: "Bezpieczniki" };
-  var S = { /* rysunki */
-    kropla: '<path d="M24 5c8 10 13 17 13 24a13 13 0 0 1-26 0C11 22 16 15 24 5z"/><path d="M18 30a6 6 0 0 0 6 6"/>',
-    gaz: '<path d="M8 33h32v8H8zM16 33v-4h16v4"/><path d="M17 22c-4-5 3-7 0-13M25 22c-4-5 3-7 0-13M33 22c-4-5 3-7 0-13"/>',
-    czad: '<circle cx="24" cy="24" r="18"/><path d="M21 19a6 6 0 1 0 0 10"/><circle cx="30" cy="24" r="5"/>',
-    ogien: '<path d="M25 4c2 9 13 13 13 25a14 14 0 0 1-28 0c0-6 4-9 5-14 4 2 5 5 5 8 4-5 6-11 5-19z"/><path d="M24 42c-8-4-5-10 0-14 5 4 8 10 0 14z"/>',
-    prad: '<path d="M27 4 10 27h12l-2 17 18-24H26z"/>',
-    rura: '<path d="M5 12h16a12 12 0 0 1 12 12v5M5 24h12a5 5 0 0 1 5 5M18 29h19v7H18z"/><path d="M5 9v18M24 41v2M31 41v2"/>',
-    zimno: '<path d="M24 5v38M8 14l32 20M40 14 8 34M19 8l5 5 5-5M19 40l5-5 5 5"/>',
-    winda: '<rect x="8" y="5" width="32" height="38" rx="3"/><path d="M24 5v38M13 27l3-4 3 4M29 23l3 4 3-4"/>',
-    wiatr: '<path d="M5 18h25a6 6 0 1 0-6-6M5 26h33a6 6 0 1 1-6 6M5 34h16a5 5 0 1 1-5 5"/>',
-    szyba: '<rect x="7" y="6" width="34" height="36" rx="2"/><path d="m24 6-4 12 8 5-5 8 3 11M20 18 7 22M28 23l13-5"/>',
-    pralka: '<rect x="8" y="5" width="32" height="38" rx="4"/><circle cx="24" cy="28" r="9"/><path d="M14 12h6M33 12h1"/>',
-    klucz: '<circle cx="16" cy="17" r="10"/><path d="m23 24 18 18M34 35l5-5M29 30l4-4"/>'
-  };
-  function svg(k) { return '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + S[k] + "</svg>"; }
+  var S = { /* kolorowe rysunki */
+    alarm: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 28v-4a17 17 0 0 1 34 0v4" fill="none" stroke="#26313d" stroke-width="4"/><rect x="3" y="25" width="10" height="15" rx="4" fill="#2f7fd6"/><rect x="35" y="25" width="10" height="15" rx="4" fill="#2f7fd6"/><path d="M40 39c0 4-4 6-10 6" fill="none" stroke="#26313d" stroke-width="3"/><circle cx="28" cy="44" r="3" fill="#ffc62e"/></svg>',
+    kropla: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 9h15a9 9 0 0 1 9 9v3h-8v-2a2 2 0 0 0-2-2H6z" fill="#8a9aab"/><path d="M4 6h5v14H4z" fill="#5d6d7e"/><path d="M20 20h12v4H20z" fill="#5d6d7e"/><path d="M26 27s7 7.500 7 12a7 7 0 0 1-14 0c0-4.500 7-12 7-12z" fill="#2f9be6"/><path d="M39 22s4 4.300 4 7a4 4 0 0 1-8 0c0-2.700 4-7 4-7z" fill="#8bcbf7"/></svg>',
+    gaz: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 33h34v9H7z" fill="#5d6d7e" /><circle cx="14" cy="37.500" r="2" fill="#fff"/><circle cx="24" cy="37.500" r="2" fill="#fff"/><path d="M13 29h22v4H13z" fill="#26313d"/><path d="M24 5c1 6 8 9 8 16a8 8 0 0 1-16 0c0-3 2-5 3-8 2 1 3 3 3 5 2-4 3-8 2-13z" fill="#2f8fe6"/><path d="M24 17c0 3 4 4 4 7.500a4 4 0 0 1-8 0c0-3 4-4.500 4-7.500z" fill="#a9ddff"/></svg>',
+    czad: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 41c-6-3-6-10-1-12-3-6 2-12 8-10 1-7 12-9 15-2 7-1 10 6 6 10 5 3 3 12-4 14z" fill="#8c98a5"/><text x="24" y="36" text-anchor="middle" font-family="Poppins,sans-serif" font-weight="700" font-size="14" fill="#fff">CO</text></svg>',
+    ogien: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M25 3c2 10 15 14 15 27a16 16 0 0 1-32 0c0-7 5-10 6-16 4 2 6 5 6 9 4-6 6-12 5-20z" fill="#f4511e"/><path d="M24 22c1 5 8 7 8 14a8 8 0 0 1-16 0c0-6 7-8 8-14z" fill="#ffc62e"/></svg>',
+    prad: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4a14 14 0 0 1 8 25.500c-1.500 1.100-2 2.500-2 4.500H18c0-2-.5-3.400-2-4.500A14 14 0 0 1 24 4z" fill="#ffd23f"/><path d="M18 36h12v3a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5z" fill="#5d6d7e"/><path d="M26 9l-8 12h5l-1 8 8-12h-5z" fill="#26313d"/></svg>',
+    rura: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 20h32l-3 13a7 7 0 0 1-7 5H18a7 7 0 0 1-7-5z" fill="#cfd8e0"/><path d="M5 16h38v6H5z" fill="#8a9aab"/><path d="M12 25h24l-1.500 6h-21z" fill="#7a5a3a"/><path d="M20 38h8v6h-8z" fill="#5d6d7e"/><path d="M22 4h4v9h-4z" fill="#8a5a2b"/><path d="M16 17c0-5 3-6 8-6s8 1 8 6z" fill="#e4572e"/></svg>',
+    zimno: '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="14" width="7" height="26" rx="3" fill="#cfd8e0"/><rect x="15.500" y="14" width="7" height="26" rx="3" fill="#cfd8e0"/><rect x="25" y="14" width="7" height="26" rx="3" fill="#cfd8e0"/><path d="M4 18h31v4H4zM4 32h31v4H4z" fill="#8a9aab"/><circle cx="35" cy="14" r="11" fill="#2f9be6"/><path d="M35 7v14M29 10.500l12 7M41 10.500l-12 7" stroke="#fff" stroke-width="2.600" stroke-linecap="round"/></svg>',
+    winda: '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="4" width="34" height="40" rx="4" fill="#5d6d7e"/><path d="M12 13h11v27H12zM25 13h11v27H25z" fill="#cfd8e0"/><path d="M17 9l2.500-3L22 9zM26 6l2.500 3L31 6z" fill="#ffd23f"/><circle cx="24" cy="21" r="4" fill="#e4572e"/><path d="M17 40v-7a7 7 0 0 1 14 0v7z" fill="#e4572e"/></svg>',
+    wiatr: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 14 6 28v14h36V28z" fill="#ffe0a8"/><path d="M3 28 24 11l21 17-3 4-18-14L6 32z" fill="#e4572e"/><path d="M20 31h8v11h-8z" fill="#8a5a2b"/><path d="M4 9h20a4 4 0 1 0-4-4M30 11h9a4 4 0 1 1-4 4" fill="none" stroke="#2f9be6" stroke-width="3" stroke-linecap="round"/></svg>',
+    szyba: '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="4" width="38" height="40" rx="3" fill="#b5784a"/><path d="M10 9h28v30H10z" fill="#bfe5fb"/><path d="M24 24 14 13l-4 3 9 8-9 6 4 5 9-6 1 10h5l-1-10 8 6 3-5-9-5 9-7-4-5-8 8 1-12h-5z" fill="#5fa9d6"/><path d="m24 19 2 4 5 1-4 3 1 5-4-3-5 3 2-5-4-3 5-1z" fill="#fff"/></svg>',
+    pralka: '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="4" width="34" height="40" rx="4" fill="#e6ebf0"/><path d="M7 8a4 4 0 0 1 4-4h26a4 4 0 0 1 4 4v6H7z" fill="#8a9aab"/><circle cx="34" cy="9" r="2" fill="#ffd23f"/><path d="M12 7.500h9v3h-9z" fill="#fff"/><circle cx="24" cy="28" r="11" fill="#5d6d7e"/><circle cx="24" cy="28" r="8" fill="#8bcbf7"/><path d="M16 28c3-3 5 2 8 0s5-2 8 0a8 8 0 0 1-16 0z" fill="#2f9be6"/></svg>',
+    klucz: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 4h22v40H10z" fill="#b5651d"/><path d="M14 9h14v12H14zM14 26h14v13H14z" fill="#d98a3d"/><circle cx="27.500" cy="24" r="2" fill="#ffd23f"/><circle cx="36" cy="22" r="7" fill="#ffc62e"/><circle cx="36" cy="22" r="2.600" fill="#fff"/><path d="M34 28h4v14h-4zM38 33h4v3h-4zM38 38h3v3h-3z" fill="#ffc62e"/></svg>'
+  }, TELI = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h3l2 5-2.500 1.700a12 12 0 0 0 5.800 5.800L16 13l5 2v3a3 3 0 0 1-3 3A15 15 0 0 1 3 6a3 3 0 0 1 3-3z"/></svg>';
+  function svg(k) { return S[k]; }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
-  function tel(x, g) { return '<a' + (g ? ' class="g' + (g === 2 ? " al" : "") + '"' : "") + ' href="tel:' + esc(x.t.replace(/[^\d+]/g, "")) + '"><span><b>' + esc(x.n) + "</b>" + (x.o ? "<small>" + esc(x.o) + "</small>" : "") + "</span><strong>" + esc(x.t) + "</strong></a>"; }
+  function tel(x, g) { return '<a' + (g ? ' class="g' + (g === 2 ? " al" : "") + '"' : "") + ' href="tel:' + esc(x.t.replace(/[^\d+]/g, "")) + '"><span><b>' + esc(x.n) + "</b>" + (x.o ? "<small>" + esc(x.o) + "</small>" : "") + "</span><strong>" + TELI + esc(x.t) + "</strong></a>"; }
   var dom = {}; try { dom = JSON.parse(localStorage.getItem("awaria_dom") || "{}") || {}; } catch (e) {}
   function zapisz() { try { localStorage.setItem("awaria_dom", JSON.stringify(dom)); return true; } catch (e) { return false; } }
 
-  $("kafle").innerHTML = A.map(function (a) { return '<a href="#' + a.k + '"' + (/^(gaz|czad|ogien)$/.test(a.k) ? ' class="p"' : "") + ">" + svg(a.i) + "<b>" + a.t + "</b><span>" + a.d + "</span></a>"; }).join("");
-  $("numery").innerHTML = ["112", "992", "991", "998", "woda", "woda2", "woda3", "cieplo", "cieplo2"].map(function (k, i) { return tel(T[k], !i); }).join("");
+  $("kafle").innerHTML = A.map(function (a) { return '<a href="#' + a.k + '" title="' + a.d + '"' + (/^(gaz|czad|ogien)$/.test(a.k) ? ' class="p"' : "") + ">" + svg(a.i) + "<b>" + a.t + "</b></a>"; }).join("");
+  $("numery").innerHTML = [["alarm", "112"], ["gaz", "992"], ["prad", "991"], ["ogien", "998"], ["kropla", "woda", "woda2", "woda3"], ["zimno", "cieplo", "cieplo2"]].map(function (r) { var x = T[r[1]]; return '<div class="nrk' + (r[1] === "112" ? " g" : "") + '">' + svg(r[0]) + "<p><b>" + esc(x.n) + "</b><small>" + esc(x.o) + "</small></p><div>" + r.slice(1).map(function (k) { return '<a href="tel:' + (T[k].t.length > 3 ? "+48" : "") + T[k].t.replace(/\D/g, "") + '">' + TELI + esc(T[k].t) + "</a>"; }).join("") + "</div></div>"; }).join("");
   $("admin").innerHTML = window.ADMIN.map(function (x) { return tel(x); }).join("");
 
   function gmina() { return window.GMINY.filter(function (g) { return g.k === dom.gmina; })[0] || window.GMINY[0]; }
